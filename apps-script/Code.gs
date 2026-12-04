@@ -1,5 +1,5 @@
 /*************************************************
- * CRM de Entregas — Chevrolet Mazatlán (v2)
+ * CRM de Entregas — Chevrolet Mazatlán (v2.1)
  * Backend en Google Apps Script.
  *
  * INSTRUCCIONES PARA LUIS:
@@ -10,6 +10,14 @@
  *    implementación web existente) para que la URL /exec no cambie.
  * 3. La primera vez crea solo el archivo de datos en Drive
  *    (crm_entregas_data.json). No necesitas crear nada a mano.
+ * 4. (v2.1) Aviso automático a Previa por WhatsApp: cuando se agenda
+ *    una cita NUEVA, el servidor intenta avisar al número de
+ *    CONFIG.AVISO_NUMERO usando la API oficial de WhatsApp (Meta).
+ *    Para activarlo llena WHATSAPP_PHONE_ID y WHATSAPP_TOKEN con los
+ *    datos de la cuenta de Meta y deja creada la plantilla indicada
+ *    en WHATSAPP_TEMPLATE. Mientras estén vacíos, la app ofrece el
+ *    aviso manual con un botón (wa.me). El aviso NUNCA bloquea ni
+ *    hace fallar el agendado.
  *************************************************/
 
 const CONFIG = {
@@ -19,7 +27,13 @@ const CONFIG = {
   ARCHIVO_DATOS: 'crm_entregas_data.json',
   ZONA_HORARIA: 'America/Mazatlan',
   MAX_CITAS_DIA: 3,
-  HORARIOS: ['16:00', '17:00', '18:00'] // solo tarde, una entrega por horario
+  HORARIOS: ['16:00', '17:00', '18:00'], // solo tarde, una entrega por horario
+  // --- Aviso a Previa por WhatsApp (v2.1) ---
+  AVISO_NUMERO: '526692707002', // Andrés, el previador (con lada de México)
+  WHATSAPP_PHONE_ID: '',        // ID del número emisor en Meta (vacío = sin configurar)
+  WHATSAPP_TOKEN: '',           // Token de la API de WhatsApp (vacío = sin configurar)
+  WHATSAPP_TEMPLATE: 'aviso_entrega_previa',
+  WHATSAPP_IDIOMA: 'es_MX'
 };
 
 // ---------- Utilidades de respuesta ----------
@@ -107,6 +121,69 @@ function validarCita_(datos, cita) {
   return null;
 }
 
+// ---------- Aviso a Previa por WhatsApp (API oficial de Meta) ----------
+const DIAS_SEMANA_ = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_ = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// '2026-12-05' -> 'viernes 5 de diciembre de 2026'
+function fechaLegible_(fechaStr) {
+  const p = String(fechaStr || '').split('-');
+  if (p.length !== 3) return String(fechaStr || '');
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return DIAS_SEMANA_[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_[d.getMonth()] + ' de ' + d.getFullYear();
+}
+
+// '16:00' -> '4:00 pm'
+function hora12h_(hora) {
+  const p = String(hora || '').split(':');
+  if (p.length < 2) return String(hora || '');
+  let h = parseInt(p[0], 10);
+  const ampm = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return h + ':' + p[1] + ' ' + ampm;
+}
+
+// Intenta avisar al previador por la API de WhatsApp. NUNCA lanza:
+// devuelve 'enviado' | 'error' | 'sin_configurar'.
+function enviarAvisoWhats_(datos, cita) {
+  if (!CONFIG.WHATSAPP_TOKEN || !CONFIG.WHATSAPP_PHONE_ID) return 'sin_configurar';
+  try {
+    const exp = datos.expedientes.find(e => e.id === cita.expedienteId) || {};
+    const parametros = [
+      String(cita.nombreCliente || ''),
+      String(cita.asesorNombre || ''),
+      String(exp.unidad || 'Por confirmar'),
+      String(exp.inventario || 'N/A'),
+      fechaLegible_(cita.fecha),
+      hora12h_(cita.hora),
+      String(exp.accesorios || 'Sin accesorios')
+    ].map(texto => ({ type: 'text', text: texto }));
+
+    const payload = {
+      messaging_product: 'whatsapp',
+      to: CONFIG.AVISO_NUMERO,
+      type: 'template',
+      template: {
+        name: CONFIG.WHATSAPP_TEMPLATE,
+        language: { code: CONFIG.WHATSAPP_IDIOMA },
+        components: [{ type: 'body', parameters: parametros }]
+      }
+    };
+
+    const resp = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/' + CONFIG.WHATSAPP_PHONE_ID + '/messages', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + CONFIG.WHATSAPP_TOKEN },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const codigo = resp.getResponseCode();
+    return (codigo >= 200 && codigo < 300) ? 'enviado' : 'error';
+  } catch (e) {
+    return 'error';
+  }
+}
+
 // Para upsertExpediente: si el expediente ya existe y SOLO cambia el campo
 // «completado» (estado Listo), basta la clave del equipo. Cualquier otro
 // cambio (o un expediente nuevo) exige credenciales de administrador.
@@ -128,7 +205,7 @@ function upsertEn_(lista, item) {
 // ---------- Endpoints ----------
 function doGet(e) {
   if (e && e.parameter && e.parameter.accion === 'ping') {
-    return jsonOut_({ ok: true, version: 2 });
+    return jsonOut_({ ok: true, version: 2, versionApi: '2.1' });
   }
   return jsonOut_({ ok: false });
 }
@@ -150,7 +227,7 @@ function doPost(e) {
 
   if (accion === 'cargar') {
     const datos = leerDatos_();
-    return jsonOut_({ ok: true, asesores: datos.asesores, expedientes: datos.expedientes, citas: datos.citas });
+    return jsonOut_({ ok: true, asesores: datos.asesores, expedientes: datos.expedientes, citas: datos.citas, config: { avisoNumero: CONFIG.AVISO_NUMERO } });
   }
 
   if (accion === 'loginAdmin') {
@@ -189,6 +266,11 @@ function doPost(e) {
       return conDataset({ ok: false, error: 'admin_invalido' });
     }
 
+    // Para upsertCita: se detecta si la cita es nueva ANTES de insertarla,
+    // para avisar a Previa solo en altas (no en actualizaciones).
+    let citaNueva = false;
+    let citaGuardada = null;
+
     switch (accion) {
       case 'upsertAsesor':
         if (!body.asesor || !body.asesor.id) return conDataset({ ok: false, error: 'datos_invalidos' });
@@ -214,9 +296,12 @@ function doPost(e) {
         break;
 
       case 'upsertCita': {
+        if (!body.cita || !body.cita.id) return conDataset({ ok: false, error: 'datos_invalidos' });
         const errorRegla = validarCita_(datos, body.cita);
         if (errorRegla) return conDataset({ ok: false, error: 'regla', mensaje: errorRegla });
+        citaNueva = !datos.citas.some(c => c.id === body.cita.id);
         upsertEn_(datos.citas, body.cita);
+        citaGuardada = body.cita;
         break;
       }
 
@@ -226,6 +311,13 @@ function doPost(e) {
     }
 
     guardarDatos_(datos);
+
+    // La cita YA quedó guardada; el aviso a Previa es un extra que nunca
+    // debe hacer fallar la respuesta. Solo se intenta en citas nuevas.
+    if (accion === 'upsertCita' && citaGuardada) {
+      const avisoWhats = citaNueva ? enviarAvisoWhats_(datos, citaGuardada) : 'no_aplica';
+      return conDataset({ ok: true, avisoWhats: avisoWhats });
+    }
     return conDataset({ ok: true });
   });
 }
