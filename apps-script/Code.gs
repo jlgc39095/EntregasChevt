@@ -29,7 +29,7 @@ const CONFIG = {
   MAX_CITAS_DIA: 3,
   HORARIOS: ['16:00', '17:00', '18:00'], // solo tarde, una entrega por horario
   // --- Aviso a Previa por WhatsApp (v2.1) ---
-  AVISO_NUMERO: '526692707002', // Andrés, el previador (con lada de México)
+  AVISO_NUMERO: '526692707008', // Andrés, el previador (con lada de México)
   WHATSAPP_PHONE_ID: '',        // ID del número emisor en Meta (vacío = sin configurar)
   WHATSAPP_TOKEN: '',           // Token de la API de WhatsApp (vacío = sin configurar)
   WHATSAPP_TEMPLATE: 'aviso_entrega_previa',
