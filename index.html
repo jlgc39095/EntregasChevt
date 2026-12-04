@@ -139,26 +139,6 @@
             </div>
         </div>
 
-        <!-- Clave de acceso del equipo -->
-        <div id="clave-state" class="hidden max-w-md mx-auto py-10">
-            <div class="glass-panel p-8 rounded-2xl shadow-xl">
-                <div class="text-center mb-8">
-                    <i class="ph ph-key text-5xl text-blue-600 mb-2"></i>
-                    <h2 class="text-2xl font-bold text-slate-800">Acceso al sistema</h2>
-                    <p class="text-slate-500 text-sm mt-1">Ingresa la clave de acceso del equipo para continuar</p>
-                </div>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Clave de acceso</label>
-                        <input type="password" id="clave-input" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitClave()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="••••••••">
-                    </div>
-                    <button onclick="submitClave()" class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white py-3 px-4 rounded-xl transition-all font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5">
-                        <i class="ph ph-sign-in text-xl"></i> Entrar
-                    </button>
-                </div>
-            </div>
-        </div>
-
         <!-- Authentication / Role Selection -->
         <div id="auth-state" class="hidden max-w-md mx-auto py-10">
             <div class="glass-panel p-8 rounded-2xl shadow-xl">
@@ -754,7 +734,6 @@
         const LS_ASESORES = 'crm_asesores_v1';
         const LS_EXPEDIENTES = 'crm_expedientes_v1';
         const LS_CITAS = 'crm_citas_v1';
-        const SS_CLAVE = 'crm_clave_acceso_v2';
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzb1dh4Xg2Xwd8OoMHjXGwp7z7rTcppz20UJ0PSqoFu9ijSD9U--Dp13jKAXRiWq_wohg/exec";
 
@@ -765,8 +744,6 @@
         let currentUserRole = null;
         let currentAsesor = null;
 
-        // La clave del equipo vive SOLO en sessionStorage (se borra al cerrar la pestaña).
-        let claveAcceso = sessionStorage.getItem(SS_CLAVE) || null;
         // Las credenciales de admin viven SOLO en memoria (nunca en disco).
         let adminCreds = null;
         // Número de WhatsApp de Previa: lo entrega el servidor en «cargar»
@@ -837,7 +814,7 @@
                 const response = await fetch(GOOGLE_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ clave: claveAcceso, ...payload }),
+                    body: JSON.stringify(payload),
                     signal: controller.signal
                 });
                 clearTimeout(timeoutId);
@@ -880,12 +857,6 @@
                 const res = await apiPost(payload);
                 lastMutateResponse = res;
                 if (!res || !res.ok) {
-                    if (res && res.error === 'clave_invalida') {
-                        sessionStorage.removeItem(SS_CLAVE);
-                        showToast('La clave de acceso ya no es válida. Vuelve a ingresarla.', 'error');
-                        setTimeout(() => location.reload(), 1200);
-                        return false;
-                    }
                     if (res && res.error === 'admin_invalido') {
                         showToast('El servidor no validó tu sesión de administrador.', 'error');
                     } else if (res && res.error === 'regla') {
@@ -908,7 +879,7 @@
         }
 
         // ---------- Pantallas de arranque ----------
-        const SCREEN_IDS = ['loading-state', 'error-state', 'clave-state', 'auth-state'];
+        const SCREEN_IDS = ['loading-state', 'error-state', 'auth-state'];
         function showScreen(id) {
             SCREEN_IDS.forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id));
             if (id !== 'loading-state') document.getElementById('loading-state').classList.remove('flex');
@@ -948,17 +919,9 @@
         }
 
         async function loadData() {
-            if (!claveAcceso) { showScreen('clave-state'); return; }
             try {
                 const res = await cargarDesdeServidor();
-                if (!res.ok) {
-                    // Clave rechazada por el servidor: pedirla de nuevo.
-                    sessionStorage.removeItem(SS_CLAVE);
-                    claveAcceso = null;
-                    showScreen('clave-state');
-                    if (res.error === 'clave_invalida') showToast('La clave guardada ya no es válida.', 'error');
-                    return;
-                }
+                if (!res.ok) { handleOfflineStart(); return; }
                 await afterSuccessfulLoad(res);
             } catch(e) {
                 handleOfflineStart();
@@ -967,25 +930,6 @@
 
         window.retryLoad = () => { showScreen('loading-state'); loadData(); };
 
-        window.submitClave = async () => {
-            const input = document.getElementById('clave-input');
-            const val = input.value.trim();
-            if (!val) return showToast('Ingresa la clave de acceso', 'error');
-            claveAcceso = val;
-            try {
-                const res = await cargarDesdeServidor();
-                if (!res.ok) {
-                    claveAcceso = null;
-                    return showToast('Clave incorrecta', 'error');
-                }
-                sessionStorage.setItem(SS_CLAVE, val);
-                input.value = '';
-                await afterSuccessfulLoad(res);
-            } catch(e) {
-                claveAcceso = null;
-                showToast('Sin conexión con el servidor. Intenta de nuevo.', 'error');
-            }
-        };
 
         window.resolveSemilla = async (acepta) => {
             closeGenericModal('semilla-modal');

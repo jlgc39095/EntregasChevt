@@ -1,10 +1,13 @@
 /*************************************************
- * CRM de Entregas — Chevrolet Mazatlán (v2.1)
+ * CRM de Entregas — Chevrolet Mazatlán (v2.2)
  * Backend en Google Apps Script.
  *
  * INSTRUCCIONES PARA LUIS:
- * 1. Edita los tres valores de CONFIG marcados como CAMBIA-ESTO
- *    (clave del equipo, usuario y contraseña de administrador).
+ * 1. Edita los dos valores de CONFIG marcados como CAMBIA-ESTO
+ *    (usuario y contraseña de administrador). La página ya NO pide
+ *    clave de equipo al abrir (cambio v2.2, a petición de Luis):
+ *    los roles Asesor y Previa entran directo, y solo las acciones
+ *    de administrador siguen protegidas con usuario y contraseña.
  * 2. Pega todo este archivo en el editor de Apps Script del proyecto
  *    y vuelve a implementar (Deploy > Manage deployments > editar la
  *    implementación web existente) para que la URL /exec no cambie.
@@ -21,7 +24,6 @@
  *************************************************/
 
 const CONFIG = {
-  CLAVE_ACCESO: 'CAMBIA-ESTO-CLAVE-DEL-EQUIPO',
   ADMIN_USUARIO: 'CAMBIA-ESTO-USUARIO-ADMIN',
   ADMIN_PASSWORD: 'CAMBIA-ESTO-PASSWORD-ADMIN',
   ARCHIVO_DATOS: 'crm_entregas_data.json',
@@ -185,7 +187,7 @@ function enviarAvisoWhats_(datos, cita) {
 }
 
 // Para upsertExpediente: si el expediente ya existe y SOLO cambia el campo
-// «completado» (estado Listo), basta la clave del equipo. Cualquier otro
+// «completado» (estado Listo), no requiere sesión de administrador. Cualquier otro
 // cambio (o un expediente nuevo) exige credenciales de administrador.
 function soloCambiaEstado_(actual, entrante) {
   const claves = {};
@@ -205,7 +207,7 @@ function upsertEn_(lista, item) {
 // ---------- Endpoints ----------
 function doGet(e) {
   if (e && e.parameter && e.parameter.accion === 'ping') {
-    return jsonOut_({ ok: true, version: 2, versionApi: '2.1' });
+    return jsonOut_({ ok: true, version: 2, versionApi: '2.2' });
   }
   return jsonOut_({ ok: false });
 }
@@ -218,9 +220,8 @@ function doPost(e) {
     return jsonOut_({ ok: false, error: 'json_invalido' });
   }
 
-  // La clave del equipo se valida en CADA petición.
-  if (!body || body.clave !== CONFIG.CLAVE_ACCESO) {
-    return jsonOut_({ ok: false, error: 'clave_invalida' });
+  if (!body) {
+    return jsonOut_({ ok: false, error: 'json_invalido' });
   }
 
   const accion = body.accion;
@@ -251,8 +252,8 @@ function doPost(e) {
   }
 
   const accionesAdmin = ['upsertAsesor', 'deleteAsesor', 'deleteExpediente'];
-  const accionesClave = ['upsertCita', 'deleteCita', 'upsertExpediente'];
-  if (accionesAdmin.indexOf(accion) === -1 && accionesClave.indexOf(accion) === -1) {
+  const accionesRol = ['upsertCita', 'deleteCita', 'upsertExpediente'];
+  if (accionesAdmin.indexOf(accion) === -1 && accionesRol.indexOf(accion) === -1) {
     return jsonOut_({ ok: false, error: 'accion_desconocida' });
   }
 
