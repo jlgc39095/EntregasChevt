@@ -479,7 +479,7 @@
 
         <!-- Pie -->
         <footer class="max-w-6xl mx-auto mt-12 pb-4 text-center text-xs text-slate-400">
-            Chevrolet Mazatlán · Sistema interno de entregas · v2.0
+            Chevrolet Mazatlán · Sistema interno de entregas · v2.1
         </footer>
 
     </section>
@@ -530,6 +530,21 @@
                 <button onclick="closeConfirmModal()" class="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors">Cancelar</button>
                 <button onclick="executeAgendar()" class="px-4 py-2 bg-blue-600 text-white font-medium hover:bg-blue-700 rounded-lg shadow-md transition-colors flex items-center gap-2">
                     Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Aviso a Previa (plan B, tras agendar) -->
+    <div id="aviso-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-95 opacity-0" id="aviso-modal-content">
+            <h3 class="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2"><i class="ph ph-whatsapp-logo text-green-600 text-2xl"></i> Aviso a Previa</h3>
+            <p class="text-slate-600 text-sm mb-6">La entrega quedó agendada. El aviso automático por WhatsApp no salió esta vez, pero puedes avisar a Previa manualmente con un toque: se abre WhatsApp con el mensaje ya escrito.</p>
+
+            <div class="flex justify-end gap-3">
+                <button onclick="closeAvisoModal()" class="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors">Cerrar</button>
+                <button id="btn-aviso-previa-modal" onclick="avisarPreviaDesdeModal()" class="px-4 py-2 bg-green-600 text-white font-medium hover:bg-green-700 rounded-lg shadow-md transition-colors flex items-center gap-2">
+                    <i class="ph ph-whatsapp-logo text-lg"></i> Avisar a Previa
                 </button>
             </div>
         </div>
@@ -754,6 +769,14 @@
         let claveAcceso = sessionStorage.getItem(SS_CLAVE) || null;
         // Las credenciales de admin viven SOLO en memoria (nunca en disco).
         let adminCreds = null;
+        // Número de WhatsApp de Previa: lo entrega el servidor en «cargar»
+        // (config.avisoNumero); nunca se escribe fijo en esta página.
+        let avisoNumeroPrevia = '';
+        // Última respuesta completa del servidor en una mutación (para leer
+        // campos extra como avisoWhats sin cambiar la firma de mutate()).
+        let lastMutateResponse = null;
+        // Cita recién agendada pendiente de aviso manual a Previa (plan B).
+        let pendingAvisoCitaId = null;
         // Datos locales detectados en la migración inicial (servidor vacío).
         let pendingSemillaData = null;
 
@@ -798,6 +821,10 @@
             allAsesores = Array.isArray(data.asesores) ? data.asesores : [];
             allExpedientes = Array.isArray(data.expedientes) ? data.expedientes : [];
             allCitas = Array.isArray(data.citas) ? data.citas : [];
+            // La respuesta «cargar» trae config con el número de aviso a Previa.
+            if (data.config && typeof data.config.avisoNumero === 'string') {
+                avisoNumeroPrevia = data.config.avisoNumero;
+            }
             if (writeToCache) writeCache();
             updateViews();
         }
@@ -839,6 +866,7 @@
 
         // ---------- Mutaciones (un solo cambio por petición) ----------
         async function mutate(accion, extra = {}, needsAdmin = false) {
+            lastMutateResponse = null;
             const payload = { accion, ...extra };
             if (needsAdmin) {
                 if (!adminCreds) {
@@ -850,6 +878,7 @@
             }
             try {
                 const res = await apiPost(payload);
+                lastMutateResponse = res;
                 if (!res || !res.ok) {
                     if (res && res.error === 'clave_invalida') {
                         sessionStorage.removeItem(SS_CLAVE);
@@ -1497,6 +1526,7 @@
                         ${expCita && expCita.unidad ? `<div class="flex items-center gap-2 text-slate-500 font-medium text-xs mb-1"><i class="ph ph-car text-blue-500"></i> ${escapeHtml(expCita.unidad)}</div>` : ''}
                         <div class="flex items-center gap-2 text-slate-700 font-bold text-sm"><i class="ph ph-calendar-blank text-blue-500"></i> ${formatDate(cita.fecha)}</div>
                         <div class="flex items-center gap-2 text-slate-600 font-medium text-sm mt-1"><i class="ph ph-clock"></i> ${escapeHtml(cita.hora)}</div>
+                        ${avisoNumeroPrevia ? `<button onclick="avisarPreviaWhatsApp('${cita.id}')" class="mt-3 w-full py-2 rounded-lg text-sm font-semibold bg-green-600 text-white hover:bg-green-700 transition-colors shadow-sm flex items-center justify-center gap-2"><i class="ph ph-whatsapp-logo text-lg"></i> Avisar a Previa</button>` : ''}
                         <button onclick="promptCancelCita('${cita.id}')" class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-red-100 text-red-600 hover:bg-red-500 hover:text-white p-1.5 rounded-md transition-all"><i class="ph ph-trash"></i></button>
                     `;
                     listContainer.appendChild(card);
@@ -1517,6 +1547,41 @@
         function formatDate(dateStr) { const [y, m, d] = dateStr.split('-'); return `${d}/${m}/${y}`; }
         function formatTime12h(time24) { const [h, m] = time24.split(':'); let hrs = parseInt(h); const ampm = hrs >= 12 ? 'pm' : 'am'; hrs = hrs%12 || 12; return `${hrs}:${m}${ampm}`; }
         function getReadableDate(dateStr) { const [y, m, d] = dateStr.split('-'); const dt = new Date(y, parseInt(m)-1, d); return `${dt.getDate()} de ${monthNames[dt.getMonth()]} de ${dt.getFullYear()}`; }
+
+        // ---------- Aviso a Previa por WhatsApp (plan B manual, wa.me) ----------
+        const dayNamesFull = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+        const monthNamesLower = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+        function getReadableDateFull(dateStr) { const [y, m, d] = dateStr.split('-'); const dt = new Date(y, parseInt(m)-1, d); return `${dayNamesFull[dt.getDay()]} ${dt.getDate()} de ${monthNamesLower[dt.getMonth()]} de ${dt.getFullYear()}`; }
+
+        // Mismo contenido que la plantilla automática que manda el servidor.
+        function buildAvisoPreviaText(cita) {
+            const exp = allExpedientes.find(e => e.id === cita.expedienteId);
+            return [
+                '🚗 *Nueva entrega agendada*',
+                `Cliente: ${cita.nombreCliente || ''}`,
+                `Asesor: ${cita.asesorNombre || ''}`,
+                `Unidad: ${exp && exp.unidad ? exp.unidad : 'Por confirmar'}`,
+                `VIN: ${exp && exp.inventario ? exp.inventario : 'N/A'}`,
+                `Entrega: ${getReadableDateFull(cita.fecha)} a las ${formatTime12h(cita.hora)}`,
+                `Accesorios: ${exp && exp.accesorios ? exp.accesorios : 'Sin accesorios'}`
+            ].join('\n');
+        }
+
+        window.avisarPreviaWhatsApp = (citaId) => {
+            if (!avisoNumeroPrevia) return;
+            const cita = allCitas.find(c => c.id === citaId);
+            if (!cita) return;
+            const url = 'https://wa.me/' + avisoNumeroPrevia + '?text=' + encodeURIComponent(buildAvisoPreviaText(cita));
+            window.open(url, '_blank');
+        };
+
+        window.closeAvisoModal = () => { pendingAvisoCitaId = null; closeGenericModal('aviso-modal'); };
+
+        window.avisarPreviaDesdeModal = () => {
+            const citaId = pendingAvisoCitaId;
+            closeAvisoModal();
+            if (citaId) avisarPreviaWhatsApp(citaId);
+        };
 
         window.renderGoogleCalendar = () => { if (currentUserRole !== 'asesor') return; renderMiniCalendar(); renderWeekView(); };
         window.changeMiniCalMonth = (dir) => { miniCalDate.setMonth(miniCalDate.getMonth() + dir); renderMiniCalendar(); };
@@ -1770,6 +1835,17 @@
             if (ok) {
                 showToast("¡Entrega agendada exitosamente!", "success");
                 cancelarSeleccionCliente();
+
+                // Aviso a Previa: el servidor reporta el resultado del intento
+                // automático en avisoWhats. Si no salió, se ofrece el plan B
+                // manual (botón wa.me) sin dramatizar.
+                const avisoWhats = lastMutateResponse && lastMutateResponse.avisoWhats;
+                if (avisoWhats === 'enviado') {
+                    setTimeout(() => showToast("Se avisó a Previa por WhatsApp", "success"), 350);
+                } else if ((avisoWhats === 'sin_configurar' || avisoWhats === 'error') && avisoNumeroPrevia) {
+                    pendingAvisoCitaId = cita.id;
+                    openGenericModal('aviso-modal');
+                }
             }
         };
 
