@@ -459,7 +459,7 @@
 
         <!-- Pie -->
         <footer class="max-w-6xl mx-auto mt-12 pb-4 text-center text-xs text-slate-400">
-            Chevrolet Mazatlán · Sistema interno de entregas · v2.3
+            Chevrolet Mazatlán · Sistema interno de entregas · v2.4
         </footer>
 
     </section>
@@ -794,10 +794,10 @@
 
         const datasetHasData = (d) => (d.asesores && d.asesores.length) || (d.expedientes && d.expedientes.length) || (d.citas && d.citas.length);
 
-        function applyData(data, writeToCache = true) {
-            allAsesores = Array.isArray(data.asesores) ? data.asesores : [];
-            allExpedientes = Array.isArray(data.expedientes) ? data.expedientes : [];
-            allCitas = Array.isArray(data.citas) ? data.citas : [];
+        function applyData(data, writeToCache = true) { const d = (data && (data.data || data.datos)) || data || {}; // Las mutaciones traen el dataset anidado en data/datos; cargar lo trae en el nivel superior.
+            allAsesores = Array.isArray(d.asesores) ? d.asesores : [];
+            allExpedientes = Array.isArray(d.expedientes) ? d.expedientes : [];
+            allCitas = Array.isArray(d.citas) ? d.citas : [];
             // La respuesta «cargar» trae config con el número de aviso a Previa.
             if (data.config && typeof data.config.avisoNumero === 'string') {
                 avisoNumeroPrevia = data.config.avisoNumero;
