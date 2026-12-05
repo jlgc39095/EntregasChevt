@@ -459,7 +459,7 @@
 
         <!-- Pie -->
         <footer class="max-w-6xl mx-auto mt-12 pb-4 text-center text-xs text-slate-400">
-            Chevrolet Mazatlán · Sistema interno de entregas · v2.1
+            Chevrolet Mazatlán · Sistema interno de entregas · v2.3
         </footer>
 
     </section>
@@ -862,7 +862,7 @@
                     } else if (res && res.error === 'regla') {
                         showToast(res.mensaje || 'El cambio no cumple las reglas de agendado.', 'error');
                     } else {
-                        showToast('El servidor rechazó el cambio.', 'error');
+                        showToast((res && (res.mensaje || res.error)) || 'El servidor rechazó el cambio.', 'error');
                     }
                     if (res && res.asesores) applyData(res); else await refreshData();
                     return false;
@@ -1783,12 +1783,12 @@
                 // Aviso a Previa: el servidor reporta el resultado del intento
                 // automático en avisoWhats. Si no salió, se ofrece el plan B
                 // manual (botón wa.me) sin dramatizar.
-                const avisoWhats = lastMutateResponse && lastMutateResponse.avisoWhats;
+                let avisoWhats = (lastMutateResponse && lastMutateResponse.avisoWhats) || (lastMutateResponse && lastMutateResponse.avisoEnviado === true ? 'enviado' : (lastMutateResponse && lastMutateResponse.avisoEnviado === false ? 'error' : null));
                 if (avisoWhats === 'enviado') {
                     setTimeout(() => showToast("Se avisó a Previa por WhatsApp", "success"), 350);
-                } else if ((avisoWhats === 'sin_configurar' || avisoWhats === 'error') && avisoNumeroPrevia) {
+                } else if (avisoWhats === 'sin_configurar' || avisoWhats === 'error') { showToast('Entrega guardada, aviso de WhatsApp pendiente.', 'warning'); if (avisoNumeroPrevia) {
                     pendingAvisoCitaId = cita.id;
-                    openGenericModal('aviso-modal');
+                    openGenericModal('aviso-modal'); }
                 }
             }
         };
