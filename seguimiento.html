@@ -441,7 +441,7 @@
     // 4. ESTADO GLOBAL Y PERSISTENCIA AUTOMÁTICA (localStorage)
     // =========================================================================
     // Inventario real cargado por Luis: INVENTARIO_08.xls del 08/12/2026 (Existencia de Vehiculos DACSA)
-    const INVENTORY_VERSION = 'INV-2026-12-08';
+    const INVENTORY_VERSION = 'INV-2026-12-08-v2';
     const REAL_INVENTORY = [
  {
   "id": "INV-31673",
@@ -463,7 +463,7 @@
   "vin": "LZWRLMGL2VB044466",
   "estatus": "demo",
   "ubicacion": "Patio 1",
-  "notas": "Demo · Inv. 31646 · 62 días en inventario"
+  "notas": "Inv. 31646 · 62 días en inventario"
  },
  {
   "id": "INV-31714",
@@ -650,7 +650,7 @@
   "vin": "LSFAM2AB5VA049533",
   "estatus": "danada",
   "ubicacion": "Patio 1",
-  "notas": "Inmovilizado · Inv. 31699 · 34 días en inventario"
+  "notas": "Inv. 31699 · 34 días en inventario"
  },
  {
   "id": "INV-31711",
@@ -727,7 +727,7 @@
   "vin": "LSFAM3AB6VA056836",
   "estatus": "demo",
   "ubicacion": "Patio 1",
-  "notas": "Demo · Inv. 31718 · 16 días en inventario"
+  "notas": "Inv. 31718 · 16 días en inventario"
  },
  {
   "id": "INV-31738",
@@ -738,7 +738,7 @@
   "vin": "LK6SMAE38TB087430",
   "estatus": "demo",
   "ubicacion": "Piso",
-  "notas": "Demo · Inv. 31738 · 5 días en inventario"
+  "notas": "Inv. 31738 · 5 días en inventario"
  },
  {
   "id": "INV-31593",
@@ -749,7 +749,7 @@
   "vin": "LK6TMAH99TB064677",
   "estatus": "demo",
   "ubicacion": "Patio 1",
-  "notas": "Demo · Inv. 31593 · 89 días en inventario"
+  "notas": "Inv. 31593 · 89 días en inventario"
  },
  {
   "id": "INV-31647",
@@ -760,7 +760,7 @@
   "vin": "LK6TMAH91TB066620",
   "estatus": "danada",
   "ubicacion": "Patio 1",
-  "notas": "En Reparacion · Inv. 31647 · 62 días en inventario"
+  "notas": "Inv. 31647 · 62 días en inventario"
  },
  {
   "id": "INV-31694",
@@ -782,7 +782,7 @@
   "vin": "LK6TMAH97TB065231",
   "estatus": "apartada",
   "ubicacion": "Patio 1",
-  "notas": "Apartada Manuel · Inv. 31715 · 18 días en inventario"
+  "notas": "Ref: Manuel · Inv. 31715 · 18 días en inventario"
  },
  {
   "id": "INV-31677",
@@ -826,7 +826,7 @@
   "vin": "LZWPRMGN0TF141601",
   "estatus": "apartada",
   "ubicacion": "Transito",
-  "notas": "Apartado Mario Douglas · Inv. 31721 · 14 días en inventario"
+  "notas": "Ref: Mario Douglas · Inv. 31721 · 14 días en inventario"
  },
  {
   "id": "INV-31610",
@@ -947,7 +947,7 @@
   "vin": "LZWPRMGN8TF138445",
   "estatus": "demo",
   "ubicacion": "Patio 1",
-  "notas": "Demo · Inv. 31686 · 42 días en inventario"
+  "notas": "Inv. 31686 · 42 días en inventario"
  },
  {
   "id": "INV-31725",
@@ -1057,7 +1057,7 @@
   "vin": "LZWLLNGL6TB587294",
   "estatus": "danada",
   "ubicacion": "Transito",
-  "notas": "Dañana no vender · Inv. 31722 · 15 días en inventario"
+  "notas": "Inv. 31722 · 15 días en inventario"
  },
  {
   "id": "INV-31552",
@@ -1068,7 +1068,7 @@
   "vin": "LZWLLNGL1TB026551",
   "estatus": "danada",
   "ubicacion": "Patio 1",
-  "notas": "Dañada · Inv. 31552 · 113 días en inventario"
+  "notas": "Inv. 31552 · 113 días en inventario"
  },
  {
   "id": "INV-31357",
@@ -1200,7 +1200,7 @@
   "vin": "LZWNNNGN4TC832799",
   "estatus": "demo",
   "ubicacion": "Patio 1",
-  "notas": "Demo · Inv. 31678 · 44 días en inventario"
+  "notas": "Inv. 31678 · 44 días en inventario"
  },
  {
   "id": "INV-31685",
@@ -1378,6 +1378,19 @@
 
     let activeDrawerOpId = null;
 
+    function cleanNotas(n) {
+      const parts = String(n).split('·').map(s => s.trim()).filter(Boolean);
+      if (!parts.length) return n;
+      const low = parts[0].toLowerCase();
+      if (low.startsWith('apartad')) {
+        const who = parts[0].split(' ').slice(1).join(' ');
+        parts[0] = who ? `Ref: ${who}` : '';
+      } else if (low.startsWith('demo') || low.startsWith('dañ') || low.startsWith('dan') || low.startsWith('en reparacion') || low.startsWith('inmovilizado')) {
+        parts.shift();
+      }
+      return parts.filter(Boolean).join(' · ');
+    }
+
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -1386,7 +1399,10 @@
           if (Array.isArray(parsed.operations)) {
             state.operations = parsed.operations;
             if (parsed.invVersion !== INVENTORY_VERSION) {
-              state.inventory = REAL_INVENTORY.map(u => ({ ...u }));
+              // Migración: se conserva el inventario guardado (con los estatus ya editados)
+              // y solo se limpia la nota que traía la palabra del estatus viejo del archivo.
+              const savedInv = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+              state.inventory = savedInv.length ? savedInv.map(u => ({ ...u, notas: cleanNotas(u.notas || '') })) : REAL_INVENTORY.map(u => ({ ...u }));
             } else {
               state.inventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
             }
@@ -2453,8 +2469,8 @@
 
     function renderDrawerContent(op) {
       const container = document.getElementById('drawer-content');
-      const availableUnits = state.inventory.filter(u =>
-        u.id === op.assignedVinId || u.estatus === 'disponible' || u.estatus === 'transito'
+      const availableUnits = [...state.inventory].sort((a, b) =>
+        `${a.modelo} ${a.paquete} ${a.color}`.localeCompare(`${b.modelo} ${b.paquete} ${b.color}`, 'es')
       );
 
       container.innerHTML = `
@@ -2518,11 +2534,11 @@
             </div>
             <select onchange="assignUnitToOp('${op.id}', this.value)" class="w-full px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-zinc-900 border border-amber-200 dark:border-zinc-700 outline-none focus:border-amber-500">
               <option value="">— Sin unidad asignada —</option>
-              ${availableUnits.map(u => `
-                <option value="${u.id}" ${op.assignedVinId === u.id ? 'selected' : ''}>
-                  ${escapeHtml(u.modelo)} ${escapeHtml(u.anio)} ${escapeHtml(u.paquete)} ${escapeHtml(u.color)} · VIN: ${escapeHtml(u.vin || 'S/N')} (${u.estatus})
+              ${availableUnits.map(u => { const selectable = u.id === op.assignedVinId || u.estatus === 'disponible' || u.estatus === 'transito'; return `
+                <option value="${u.id}" ${op.assignedVinId === u.id ? 'selected' : ''} ${selectable ? '' : 'disabled'}>
+                  ${escapeHtml(u.modelo)} ${escapeHtml(u.anio)} ${escapeHtml(u.paquete)} ${escapeHtml(u.color)} · VIN: ${escapeHtml(u.vin || 'S/N')} (${u.estatus})${selectable ? '' : ' — no asignable'}
                 </option>
-              `).join('')}
+              `; }).join('')}
             </select>
           </div>
 
