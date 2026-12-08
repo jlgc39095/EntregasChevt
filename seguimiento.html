@@ -440,6 +440,924 @@
     // =========================================================================
     // 4. ESTADO GLOBAL Y PERSISTENCIA AUTOMÁTICA (localStorage)
     // =========================================================================
+    // Inventario real cargado por Luis: INVENTARIO_08.xls del 08/12/2026 (Existencia de Vehiculos DACSA)
+    const INVENTORY_VERSION = 'INV-2026-12-08';
+    const REAL_INVENTORY = [
+ {
+  "id": "INV-31673",
+  "modelo": "Traverse",
+  "anio": "2027",
+  "paquete": "Paq B",
+  "color": "Gris Tiburon",
+  "vin": "1GNER9KS9VJ101786",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31673 · 47 días en inventario"
+ },
+ {
+  "id": "INV-31646",
+  "modelo": "Groove RS",
+  "anio": "2027",
+  "paquete": "Paq F",
+  "color": "Blanco Bi To",
+  "vin": "LZWRLMGL2VB044466",
+  "estatus": "demo",
+  "ubicacion": "Patio 1",
+  "notas": "Demo · Inv. 31646 · 62 días en inventario"
+ },
+ {
+  "id": "INV-31714",
+  "modelo": "Groove RS",
+  "anio": "2027",
+  "paquete": "Paq F",
+  "color": "Negro",
+  "vin": "LZWRLMGL8VB052328",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31714 · 20 días en inventario"
+ },
+ {
+  "id": "INV-31735",
+  "modelo": "Groove RS",
+  "anio": "2027",
+  "paquete": "Paq F",
+  "color": "Rojo Bi Tono",
+  "vin": "LZWRLMGL5VB051721",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31735 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31736",
+  "modelo": "Groove RS",
+  "anio": "2027",
+  "paquete": "Paq F",
+  "color": "Acero Metali",
+  "vin": "LZWRLMGL9VB052404",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31736 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31737",
+  "modelo": "Groove RS",
+  "anio": "2027",
+  "paquete": "Paq F",
+  "color": "Blanco Bi To",
+  "vin": "LZWRLMGL9VB052452",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31737 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31630",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Negro",
+  "vin": "LZWRLMGL4VB043142",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31630 · 69 días en inventario"
+ },
+ {
+  "id": "INV-31640",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Rojo Metalic",
+  "vin": "LZWRLMGL5VB043361",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31640 · 63 días en inventario"
+ },
+ {
+  "id": "INV-31655",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Rojo Metalic",
+  "vin": "LZWRLMGL4VB043352",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31655 · 56 días en inventario"
+ },
+ {
+  "id": "INV-31661",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Acero Metali",
+  "vin": "LZWRLMGL6VB044096",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31661 · 55 días en inventario"
+ },
+ {
+  "id": "INV-31695",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Negro",
+  "vin": "LZWRLMGL9VB043153",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31695 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31696",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Acero Metali",
+  "vin": "LZWRLMGL3VB044055",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31696 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31703",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq D",
+  "color": "Acero Metali",
+  "vin": "LZWRLMGL4VB044100",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31703 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31704",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq E",
+  "color": "Rojo Metalic",
+  "vin": "LZWRLMGL7VB051798",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31704 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31716",
+  "modelo": "Groove",
+  "anio": "2027",
+  "paquete": "Paq E",
+  "color": "Blanco Polar",
+  "vin": "LZWRLMGL9VB052015",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31716 · 19 días en inventario"
+ },
+ {
+  "id": "INV-31605",
+  "modelo": "S10 Max Chasis Cab",
+  "anio": "2027",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LSFAM2AB4VA049538",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31605 · 82 días en inventario"
+ },
+ {
+  "id": "INV-31697",
+  "modelo": "S10 Max Chasis Cab",
+  "anio": "2027",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LSFAM2AB2VA049537",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31697 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31698",
+  "modelo": "S10 Max Chasis Cab",
+  "anio": "2027",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LSFAM2AB3VA049532",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31698 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31699",
+  "modelo": "S10 Max Chasis Cab",
+  "anio": "2027",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LSFAM2AB5VA049533",
+  "estatus": "danada",
+  "ubicacion": "Patio 1",
+  "notas": "Inmovilizado · Inv. 31699 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31711",
+  "modelo": "S10 Max Chasis Cab",
+  "anio": "2027",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LSFAM2AB0VA049536",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31711 · 21 días en inventario"
+ },
+ {
+  "id": "INV-31550",
+  "modelo": "S10 Max Crew Cab",
+  "anio": "2027",
+  "paquete": "Paq C",
+  "color": "Blanco",
+  "vin": "LSFAM3ABXVA050229",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31550 · 117 días en inventario"
+ },
+ {
+  "id": "INV-31625",
+  "modelo": "S10 Max Crew Cab",
+  "anio": "2027",
+  "paquete": "Paq C",
+  "color": "Ceniza Metal",
+  "vin": "LSFAM3AB7VA053296",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31625 · 97 días en inventario"
+ },
+ {
+  "id": "INV-31624",
+  "modelo": "S10 Max Crew Cab",
+  "anio": "2027",
+  "paquete": "Paq C",
+  "color": "Plata Brilla",
+  "vin": "LSFAM3AB1VA053486",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31624 · 70 días en inventario"
+ },
+ {
+  "id": "INV-31633",
+  "modelo": "S10 Max Crew Cab",
+  "anio": "2027",
+  "paquete": "Paq C",
+  "color": "Ceniza Metal",
+  "vin": "LSFAM3AB4VA055507",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31633 · 68 días en inventario"
+ },
+ {
+  "id": "INV-31650",
+  "modelo": "S10 Max Crew Cab",
+  "anio": "2027",
+  "paquete": "Paq C",
+  "color": "Azul Lunar",
+  "vin": "LSFAM3AB7VA053153",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31650 · 57 días en inventario"
+ },
+ {
+  "id": "INV-31718",
+  "modelo": "S10 Max Crew Cab",
+  "anio": "2027",
+  "paquete": "Paq C",
+  "color": "Rojo Dragon",
+  "vin": "LSFAM3AB6VA056836",
+  "estatus": "demo",
+  "ubicacion": "Patio 1",
+  "notas": "Demo · Inv. 31718 · 16 días en inventario"
+ },
+ {
+  "id": "INV-31738",
+  "modelo": "Spark EUV",
+  "anio": "2026",
+  "paquete": "Paq A",
+  "color": "Beige Latte",
+  "vin": "LK6SMAE38TB087430",
+  "estatus": "demo",
+  "ubicacion": "Piso",
+  "notas": "Demo · Inv. 31738 · 5 días en inventario"
+ },
+ {
+  "id": "INV-31593",
+  "modelo": "Captiva PHEV",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco Lunar",
+  "vin": "LK6TMAH99TB064677",
+  "estatus": "demo",
+  "ubicacion": "Patio 1",
+  "notas": "Demo · Inv. 31593 · 89 días en inventario"
+ },
+ {
+  "id": "INV-31647",
+  "modelo": "Captiva PHEV",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Seda Metalic",
+  "vin": "LK6TMAH91TB066620",
+  "estatus": "danada",
+  "ubicacion": "Patio 1",
+  "notas": "En Reparacion · Inv. 31647 · 62 días en inventario"
+ },
+ {
+  "id": "INV-31694",
+  "modelo": "Captiva PHEV",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Gris Noche",
+  "vin": "LK6TMAH95TB067852",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31694 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31715",
+  "modelo": "Captiva PHEV",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco Lunar",
+  "vin": "LK6TMAH97TB065231",
+  "estatus": "apartada",
+  "ubicacion": "Patio 1",
+  "notas": "Apartada Manuel · Inv. 31715 · 18 días en inventario"
+ },
+ {
+  "id": "INV-31677",
+  "modelo": "Groove RS",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Acero Metali",
+  "vin": "LZWRLMGL9TB112002",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31677 · 42 días en inventario"
+ },
+ {
+  "id": "INV-31670",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq E",
+  "color": "Rojo Metalic",
+  "vin": "LZWPRMGN6TF140484",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31670 · 48 días en inventario"
+ },
+ {
+  "id": "INV-31702",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq E",
+  "color": "Rojo Metalic",
+  "vin": "LZWPRMGNXTF142576",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31702 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31721",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq E",
+  "color": "Acero Metali",
+  "vin": "LZWPRMGN0TF141601",
+  "estatus": "apartada",
+  "ubicacion": "Transito",
+  "notas": "Apartado Mario Douglas · Inv. 31721 · 14 días en inventario"
+ },
+ {
+  "id": "INV-31610",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Azul Persuas",
+  "vin": "LZWPRMGN5TF133851",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31610 · 79 días en inventario"
+ },
+ {
+  "id": "INV-31612",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Blanco Polar",
+  "vin": "LZWPRMGN3TF132102",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31612 · 78 días en inventario"
+ },
+ {
+  "id": "INV-31621",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Plata Metali",
+  "vin": "LZWPRMGN9TF132458",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31621 · 75 días en inventario"
+ },
+ {
+  "id": "INV-31626",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Azul Persuas",
+  "vin": "LZWPRMGN1TF133880",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31626 · 69 días en inventario"
+ },
+ {
+  "id": "INV-31627",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Plata Metali",
+  "vin": "LZWPRMGN5TF132456",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31627 · 69 días en inventario"
+ },
+ {
+  "id": "INV-31628",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Plata Metali",
+  "vin": "LZWPRMGN5TF132490",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31628 · 69 días en inventario"
+ },
+ {
+  "id": "INV-31631",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Rojo Metalic",
+  "vin": "LZWPRMGN9TF132928",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31631 · 69 días en inventario"
+ },
+ {
+  "id": "INV-31636",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Acero Metali",
+  "vin": "LZWPRMGN1TF133474",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31636 · 63 días en inventario"
+ },
+ {
+  "id": "INV-31638",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Rojo Metalic",
+  "vin": "LZWPRMGN8TF132936",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31638 · 63 días en inventario"
+ },
+ {
+  "id": "INV-31651",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Rojo Metalic",
+  "vin": "LZWPRMGN1TF136620",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31651 · 57 días en inventario"
+ },
+ {
+  "id": "INV-31686",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Blanco Polar",
+  "vin": "LZWPRMGN8TF138445",
+  "estatus": "demo",
+  "ubicacion": "Patio 1",
+  "notas": "Demo · Inv. 31686 · 42 días en inventario"
+ },
+ {
+  "id": "INV-31725",
+  "modelo": "Aveo",
+  "anio": "2026",
+  "paquete": "Paq F",
+  "color": "Blanco Polar",
+  "vin": "LZWPRMGN1TF138416",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31725 · 13 días en inventario"
+ },
+ {
+  "id": "INV-31579",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Azul Persuas",
+  "vin": "LZWPPMGN4TF028773",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31579 · 99 días en inventario"
+ },
+ {
+  "id": "INV-31733",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Acero Metali",
+  "vin": "LZWPPMGN5TF043847",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31733 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31734",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Rojo Metalic",
+  "vin": "LZWPPMGN7TF045678",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31734 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31466",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Plata Metali",
+  "vin": "LZWPPMGN6TF020349",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31466 · 174 días en inventario"
+ },
+ {
+  "id": "INV-31485",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Plata Metali",
+  "vin": "LZWPPMGN7TF020358",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31485 · 159 días en inventario"
+ },
+ {
+  "id": "INV-31492",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Plata Metali",
+  "vin": "LZWPPMGN4TF020320",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31492 · 159 días en inventario"
+ },
+ {
+  "id": "INV-31712",
+  "modelo": "Aveo Hatchback",
+  "anio": "2026",
+  "paquete": "Paq A",
+  "color": "Azul Persuas",
+  "vin": "LZWPPMGN8TF039906",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31712 · 22 días en inventario"
+ },
+ {
+  "id": "INV-31666",
+  "modelo": "Captiva",
+  "anio": "2026",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LZWLLNGL8TB564180",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31666 · 49 días en inventario"
+ },
+ {
+  "id": "INV-31722",
+  "modelo": "Captiva",
+  "anio": "2026",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LZWLLNGL6TB587294",
+  "estatus": "danada",
+  "ubicacion": "Transito",
+  "notas": "Dañana no vender · Inv. 31722 · 15 días en inventario"
+ },
+ {
+  "id": "INV-31552",
+  "modelo": "Captiva",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Rojo",
+  "vin": "LZWLLNGL1TB026551",
+  "estatus": "danada",
+  "ubicacion": "Patio 1",
+  "notas": "Dañada · Inv. 31552 · 113 días en inventario"
+ },
+ {
+  "id": "INV-31357",
+  "modelo": "Colorado",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Tormenta Sol",
+  "vin": "1GCPT9EK7T1219685",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31357 · 232 días en inventario"
+ },
+ {
+  "id": "INV-31575",
+  "modelo": "Colorado",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Blanco",
+  "vin": "1GCPT9EK9T1250890",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31575 · 98 días en inventario"
+ },
+ {
+  "id": "INV-31559",
+  "modelo": "Montana",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Rojo Pop",
+  "vin": "93CEW43C0TB195257",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31559 · 110 días en inventario"
+ },
+ {
+  "id": "INV-31560",
+  "modelo": "Montana",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Negro",
+  "vin": "93CEW43C9TB181812",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31560 · 110 días en inventario"
+ },
+ {
+  "id": "INV-31705",
+  "modelo": "S10 Max Cab Reg",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Rojo Dragon",
+  "vin": "LSFAM1AB0TA097366",
+  "estatus": "transito",
+  "ubicacion": "Transito",
+  "notas": "Inv. 31705 · 31 días en inventario"
+ },
+ {
+  "id": "INV-31543",
+  "modelo": "S10 Max Chasis Cab",
+  "anio": "2026",
+  "paquete": "Paq A",
+  "color": "Blanco",
+  "vin": "LSFAM2AB0TA097809",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31543 · 121 días en inventario"
+ },
+ {
+  "id": "INV-31457",
+  "modelo": "Suburban",
+  "anio": "2026",
+  "paquete": "Paq G",
+  "color": "Blanco Estel",
+  "vin": "1GNS69KL0TR372495",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31457 · 182 días en inventario"
+ },
+ {
+  "id": "INV-31682",
+  "modelo": "Tahoe",
+  "anio": "2026",
+  "paquete": "Paq G",
+  "color": "Blanco Estel",
+  "vin": "1GNS68KL4TR348565",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31682 · 42 días en inventario"
+ },
+ {
+  "id": "INV-31553",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Plata Metali",
+  "vin": "LZWNNNGN3TC838920",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31553 · 113 días en inventario"
+ },
+ {
+  "id": "INV-31554",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Plata Metali",
+  "vin": "LZWNNNGN8TC838931",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31554 · 113 días en inventario"
+ },
+ {
+  "id": "INV-31659",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Plata Metali",
+  "vin": "LZWNNNGNXTC848781",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31659 · 55 días en inventario"
+ },
+ {
+  "id": "INV-31678",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGN4TC832799",
+  "estatus": "demo",
+  "ubicacion": "Patio 1",
+  "notas": "Demo · Inv. 31678 · 44 días en inventario"
+ },
+ {
+  "id": "INV-31685",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGN5TC848672",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31685 · 42 días en inventario"
+ },
+ {
+  "id": "INV-31687",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGN8TC848732",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31687 · 41 días en inventario"
+ },
+ {
+  "id": "INV-31700",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGN0TC850863",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31700 · 34 días en inventario"
+ },
+ {
+  "id": "INV-31717",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGN9TC850876",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31717 · 19 días en inventario"
+ },
+ {
+  "id": "INV-31730",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGNXTC850868",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31730 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31731",
+  "modelo": "Tornado Van",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "LZWNNNGN6TC850866",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31731 · 6 días en inventario"
+ },
+ {
+  "id": "INV-31235",
+  "modelo": "Tracker",
+  "anio": "2026",
+  "paquete": "Paq D",
+  "color": "Blanco",
+  "vin": "93CER76C5TB172822",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31235 · 286 días en inventario"
+ },
+ {
+  "id": "INV-31254",
+  "modelo": "Tracker",
+  "anio": "2026",
+  "paquete": "Paq D",
+  "color": "Rojo Pop",
+  "vin": "93CER76C1TB170663",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31254 · 275 días en inventario"
+ },
+ {
+  "id": "INV-31277",
+  "modelo": "Tracker LT",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Blanco",
+  "vin": "93CEF76C6TB172370",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Inv. 31277 · 265 días en inventario"
+ },
+ {
+  "id": "INV-31386",
+  "modelo": "Trax",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "KL77L5E20TC139722",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31386 · 223 días en inventario"
+ },
+ {
+  "id": "INV-31387",
+  "modelo": "Trax",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "KL77L5E20TC139607",
+  "estatus": "disponible",
+  "ubicacion": "Sala",
+  "notas": "Tapetes · Inv. 31387 · 223 días en inventario"
+ },
+ {
+  "id": "INV-31494",
+  "modelo": "Trax",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Gris Tiburon",
+  "vin": "KL77L5E2XTC178589",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31494 · 155 días en inventario"
+ },
+ {
+  "id": "INV-31600",
+  "modelo": "Trax",
+  "anio": "2026",
+  "paquete": "Paq B",
+  "color": "Blanco",
+  "vin": "KL77L5E25TC219968",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31600 · 83 días en inventario"
+ },
+ {
+  "id": "INV-31652",
+  "modelo": "Trax",
+  "anio": "2026",
+  "paquete": "Paq C",
+  "color": "Negro Metali",
+  "vin": "KL77L6E26TC270143",
+  "estatus": "disponible",
+  "ubicacion": "Patio 1",
+  "notas": "Inv. 31652 · 56 días en inventario"
+ }
+];
+
     let state = {
       view: 'mando', // mando | operaciones | inventario | asesores
       opsSubView: 'lista', // lista | kanban
@@ -467,7 +1385,11 @@
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed.operations)) {
             state.operations = parsed.operations;
-            state.inventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+            if (parsed.invVersion !== INVENTORY_VERSION) {
+              state.inventory = REAL_INVENTORY.map(u => ({ ...u }));
+            } else {
+              state.inventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+            }
             state.theme = parsed.theme || 'light';
             state.lastSaved = parsed.lastSaved || new Date().toISOString();
           } else {
@@ -486,7 +1408,7 @@
 
     function initDefaultData() {
       state.operations = convertRawRows(RAW_INITIAL_DATA);
-      state.inventory = [];
+      state.inventory = REAL_INVENTORY.map(u => ({ ...u }));
       state.lastSaved = new Date().toISOString();
       persistState(false);
     }
@@ -497,6 +1419,7 @@
         state.lastSaved = new Date().toISOString();
         const payload = {
           version: 1,
+          invVersion: INVENTORY_VERSION,
           theme: state.theme,
           lastSaved: state.lastSaved,
           operations: state.operations,
@@ -1350,9 +2273,6 @@
               <button onclick="openAddUnitModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700">
                 + Capturar 1 unidad
               </button>
-              <button onclick="loadDemoInventory()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
-                Probar con 12 unidades demo
-              </button>
             </div>
           </div>
         ` : `
@@ -2010,28 +2930,6 @@
       }
     }
 
-    function loadDemoInventory() {
-      const demo = [
-        { modelo: 'Aveo', anio: '2026', paquete: 'Paq E', color: 'Acero metálico', vin: 'CHV-849201', estatus: 'disponible', ubicacion: 'Piso', notas: 'Última en acero metálico' },
-        { modelo: 'Aveo', anio: '2026', paquete: 'Paq F', color: 'Plata', vin: 'CHV-849202', estatus: 'disponible', ubicacion: 'Piso', notas: '' },
-        { modelo: 'Aveo', anio: '2026', paquete: 'Paq A', color: 'Negro', vin: 'CHV-849203', estatus: 'disponible', ubicacion: 'Bodega', notas: '' },
-        { modelo: 'Aveo Hatchback', anio: '2026', paquete: 'Paq B', color: 'Azul Persuasión', vin: 'CHV-849204', estatus: 'apartada', ubicacion: 'Piso', notas: 'Facturación miércoles' },
-        { modelo: 'Captiva', anio: '2026', paquete: 'Paq A', color: 'Blanca', vin: 'CHV-731105', estatus: 'danada', ubicacion: 'Taller', notas: 'Única blanca en patio (dañada)' },
-        { modelo: 'Captiva', anio: '2026', paquete: 'Paq B', color: 'Blanca', vin: 'CHV-731106', estatus: 'transito', ubicacion: 'Planta', notas: 'Por llegar de planta' },
-        { modelo: 'Captiva PHEV', anio: '2026', paquete: 'Premier', color: 'Perla', vin: 'CHV-731107', estatus: 'disponible', ubicacion: 'Showroom', notas: '' },
-        { modelo: 'Groove', anio: '2027', paquete: 'Estándar', color: 'Roja', vin: 'CHV-552008', estatus: 'disponible', ubicacion: 'Piso', notas: 'Lista para facturar' },
-        { modelo: 'Groove', anio: '2026', paquete: 'Paq D', color: 'Blanco', vin: 'CHV-552009', estatus: 'apartada', ubicacion: 'Entregas', notas: 'Lista para entrega' },
-        { modelo: 'Tornado Van', anio: '2026', paquete: 'Estándar', color: 'Blanca', vin: 'CHV-610910', estatus: 'disponible', ubicacion: 'Piso', notas: '' },
-        { modelo: 'Colorado', anio: '2026', paquete: 'LT', color: 'Plata', vin: 'CHV-902311', estatus: 'disponible', ubicacion: 'Piso', notas: '' },
-        { modelo: 'Spark EUV', anio: '2026', paquete: 'Paq F', color: 'Gris metálico', vin: 'CHV-441212', estatus: 'disponible', ubicacion: 'Piso', notas: '' }
-      ];
-      demo.forEach((d, idx) => {
-        state.inventory.push({ id: `INV-DEMO-${idx+1}`, ...d });
-      });
-      persistState(true);
-      renderApp();
-      showToast('12 unidades de ejemplo cargadas');
-    }
 
     // Confirmaciones sin alert/confirm
     function confirmDeleteOp(opId) {
