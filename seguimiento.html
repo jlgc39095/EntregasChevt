@@ -111,6 +111,14 @@
           <span id="badge-asesores-nav" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">13</span>
         </button>
 
+        <button onclick="setView('entregas')" data-nav="entregas" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <span class="flex items-center gap-2.5">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            Entregas
+          </span>
+          <span id="badge-entregas-nav" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">0</span>
+        </button>
+
         <!-- Filtros rápidos en sidebar -->
         <div class="pt-5 px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Vistas Rápidas</div>
         <button onclick="quickFilterStage('facturar')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/70 transition-colors">
@@ -250,6 +258,10 @@
     <button onclick="setView('asesores')" data-mnav="asesores" class="mnav-item flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
       <i data-lucide="users" class="w-5 h-5"></i>
       <span>Asesores</span>
+    </button>
+    <button onclick="setView('entregas')" data-mnav="entregas" class="mnav-item flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+      <i data-lucide="calendar-check" class="w-5 h-5"></i>
+      <span>Entregas</span>
     </button>
   </nav>
 
@@ -1576,6 +1588,7 @@
     function setView(viewName) {
       state.view = viewName;
       renderApp();
+      if (viewName === 'entregas') cargarEntregas(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1624,6 +1637,7 @@
       setTxt('badge-ops-nav', active.length);
       setTxt('badge-inv-nav', state.inventory.filter(u => u.estatus === 'disponible').length);
       setTxt('badge-asesores-nav', getAdvisorsList().length);
+      if (typeof entregasState !== 'undefined') setTxt('badge-entregas-nav', entregasState.citas.filter(c => c.fecha >= entregasHoyStr()).length);
       setTxt('side-cnt-facturar', cntFacturar);
       setTxt('side-cnt-bloqueo', cntBloqueo);
       setTxt('side-cnt-dinero', cntDinero);
@@ -1663,9 +1677,164 @@
         container.innerHTML = renderInventarioView();
       } else if (state.view === 'asesores') {
         container.innerHTML = renderAsesoresView();
+      } else if (state.view === 'entregas') {
+        container.innerHTML = renderEntregasView();
       }
 
       if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6b. ENTREGAS: calendario de la app de Entregas (solo lectura, en vivo)
+    // =========================================================================
+    const ENTREGAS_API_URL = "https://script.google.com/macros/s/AKfycbzb1dh4Xg2Xwd8OoMHjXGwp7z7rTcppz20UJ0PSqoFu9ijSD9U--Dp13jKAXRiWq_wohg/exec";
+    var entregasState = { status: 'idle', citas: [], expedientes: {}, error: null, loadedAt: 0 };
+
+    function entregasHoyStr() {
+      const d = new Date();
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().split('T')[0];
+    }
+    function entregasEsc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function entregasFechaLarga(fechaStr) {
+      const d = new Date(fechaStr + 'T12:00:00');
+      const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      return dias[d.getDay()] + ' ' + d.getDate() + ' de ' + meses[d.getMonth()] + ' de ' + d.getFullYear();
+    }
+    function entregasHora12(hora) {
+      if (!hora) return '';
+      const parts = String(hora).split(':');
+      let h = parseInt(parts[0], 10);
+      const m = parts[1] || '00';
+      if (isNaN(h)) return String(hora);
+      const suf = h >= 12 ? 'pm' : 'am';
+      h = h % 12; if (h === 0) h = 12;
+      return h + ':' + m + ' ' + suf;
+    }
+
+    async function cargarEntregas(force) {
+      const now = Date.now();
+      if (!force && entregasState.status === 'ok' && (now - entregasState.loadedAt) < 60000) return;
+      if (entregasState.status === 'loading') return;
+      entregasState.status = 'loading';
+      entregasState.error = null;
+      if (state.view === 'entregas') renderApp();
+      try {
+        const res = await fetch(ENTREGAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ accion: 'cargar' })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && (data.mensaje || data.error)) || 'Respuesta no válida');
+        entregasState.citas = Array.isArray(data.citas) ? data.citas : [];
+        entregasState.expedientes = {};
+        (Array.isArray(data.expedientes) ? data.expedientes : []).forEach(e => { entregasState.expedientes[e.id] = e; });
+        entregasState.status = 'ok';
+        entregasState.loadedAt = Date.now();
+      } catch (e) {
+        entregasState.status = 'error';
+        entregasState.error = 'No se pudo conectar con el sistema de entregas.';
+      }
+      updateNavBadges();
+      if (state.view === 'entregas') renderApp();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function entregasCard(cita) {
+      const exp = entregasState.expedientes[cita.expedienteId] || {};
+      const unidad = cita.vehiculo || exp.unidad || 'Unidad por definir';
+      const inv = cita.vin || exp.inventario || '';
+      const accesorios = cita.accesorios || exp.accesorios || '';
+      const completado = exp.completado === true;
+      return `
+        <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
+          <div class="flex flex-col items-center justify-center min-w-[64px] px-2 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-zinc-800">
+            <span class="text-sm font-bold leading-none">${entregasEsc(entregasHora12(cita.hora))}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="text-sm font-bold truncate">${entregasEsc(cita.nombreCliente || exp.nombreCliente || 'Cliente')}</p>
+              ${completado
+                ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">Expediente completo</span>'
+                : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Expediente en proceso</span>'}
+            </div>
+            <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              ${entregasEsc(unidad)}${inv ? ' · Inv. ' + entregasEsc(inv) : ''} · Asesor: ${entregasEsc(cita.asesorNombre || '')}
+            </p>
+            ${accesorios ? `<p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Accesorios: ${entregasEsc(accesorios)}</p>` : ''}
+          </div>
+        </div>`;
+    }
+
+    function renderEntregasView() {
+      const hoy = entregasHoyStr();
+      const mananaDate = new Date(hoy + 'T12:00:00'); mananaDate.setDate(mananaDate.getDate() + 1);
+      const offM = mananaDate.getTimezoneOffset();
+      const manana = new Date(mananaDate.getTime() - offM * 60000).toISOString().split('T')[0];
+      const sorted = [...entregasState.citas].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+      const deHoy = sorted.filter(c => c.fecha === hoy);
+      const deManana = sorted.filter(c => c.fecha === manana);
+      const proximas = sorted.filter(c => c.fecha > manana);
+      const pasadas = sorted.filter(c => c.fecha < hoy).reverse();
+
+      const grupo = (titulo, lista, abierto) => {
+        if (!lista.length) return '';
+        const porDia = {};
+        lista.forEach(c => { (porDia[c.fecha] = porDia[c.fecha] || []).push(c); });
+        const diasHtml = Object.keys(porDia).sort().map(f => `
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2 capitalize">${entregasEsc(entregasFechaLarga(f))}</p>
+            <div class="space-y-2">${porDia[f].map(entregasCard).join('')}</div>
+          </div>`).join('');
+        return `
+          <section class="space-y-3">
+            <h2 class="text-sm font-bold flex items-center gap-2">${titulo} <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">${lista.length}</span></h2>
+            <div class="space-y-4">${diasHtml}</div>
+          </section>`;
+      };
+
+      let cuerpo = '';
+      if (entregasState.status === 'idle' || entregasState.status === 'loading') {
+        cuerpo = `<div class="flex flex-col items-center justify-center py-16 text-center">
+          <p class="text-sm font-medium text-slate-500 dark:text-zinc-400">Cargando el calendario de entregas…</p>
+        </div>`;
+      } else if (entregasState.status === 'error') {
+        cuerpo = `<div class="flex flex-col items-center justify-center py-16 text-center gap-3">
+          <p class="text-sm font-medium text-rose-600 dark:text-rose-400">${entregasEsc(entregasState.error || '')}</p>
+          <button onclick="cargarEntregas(true)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-800 hover:opacity-90 transition-opacity">Reintentar</button>
+        </div>`;
+      } else if (!sorted.length) {
+        cuerpo = `<div class="flex flex-col items-center justify-center py-16 text-center">
+          <p class="text-sm font-medium text-slate-500 dark:text-zinc-400">No hay entregas agendadas en el sistema.</p>
+        </div>`;
+      } else {
+        cuerpo = `<div class="space-y-8">
+          ${grupo('Entregas de hoy', deHoy, true)}
+          ${grupo('Mañana', deManana, true)}
+          ${grupo('Próximas', proximas, true)}
+          ${grupo('Anteriores', pasadas, false)}
+        </div>`;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Entregas</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
+              Calendario en vivo de la app de Entregas: citas agendadas por día, cliente, asesor y unidad.
+            </p>
+          </div>
+          <button onclick="cargarEntregas(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 transition-colors">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            Actualizar
+          </button>
+        </div>
+        ${cuerpo}`;
     }
 
     // =========================================================================
