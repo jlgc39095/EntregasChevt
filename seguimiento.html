@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seguimiento Pro — Gerencia Chevrolet</title>
+
+  <!-- Fuente Inter para legibilidad ejecutiva en dashboards SaaS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#09090b',
+            surface: '#111114',
+            elevated: '#18181c',
+            line: '#27272a',
+            chev: '#eab308',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Scrollbar discreta y estética oscura */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    /* Transición sutil para el pulso del indicador de guardado */
+    @keyframes savePulse {
+      0% { opacity: 0.4; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .save-flash {
+      animation: savePulse 0.45s ease-out;
+    }
+  </style>
+</head>
+
+<body class="bg-canvas text-zinc-100 font-sans antialiased selection:bg-amber-500/25 selection:text-amber-200 min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       BARRA SUPERIOR FIJA (Navegación, Autoguardado y Acciones Globales)
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-line">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+
+      <!-- Identidad mínima de marca + Pestañas principales -->
+      <div class="flex items-center gap-3 sm:gap-6 min-w-0">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Emblema minimalista inspirado en corbatín Chevrolet -->
+          <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M2 10.2h6.6V7.5h6.8v2.7H22l-1.8 3.6h-4.8v2.7H8.6v-2.7H3.8L2 10.2z"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <span class="text-sm font-semibold tracking-tight text-zinc-100 block">Seguimiento Pro</span>
+            <span class="text-[10px] text-zinc-500 font-medium hidden sm:block">Gerencia de Ventas · Chevrolet</span>
+          </div>
+        </div>
+
+        <!-- Navegación principal (Desktop) -->
+        <nav class="hidden md:flex items-center gap-1 bg-surface p-1 rounded-xl border border-line" aria-label="Secciones principales">
+          <button type="button" data-tab="pipeline" onclick="switchTab('pipeline')"
+            class="nav-tab px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+            <span>Pipeline</span>
+            <span id="badge-tab-pipeline" class="px-1.5 py-0.5 text-[10px] rounded-md bg-zinc-800 text-zinc-300 tabular-nums">60</span>
+          </button>
+          <button type="button" data-tab="inventario" onclick="switchTab('inventario')"
+            class="nav-tab px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+            <span>Inventarios</span>
+            <span id="badge-tab-inventario" class="px-1.5 py-0.5 text-[10px] rounded-md bg-zinc-800 text-zinc-400 tabular-nums">0</span>
+          </button>
+          <button type="button" data-tab="historial" onclick="switchTab('historial')"
+            class="nav-tab px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+            <span>Historial</span>
+            <span id="badge-tab-historial" class="px-1.5 py-0.5 text-[10px] rounded-md bg-zinc-800 text-zinc-400 tabular-nums">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Indicador de Autoguardado + Acciones de Respaldo y Nueva Operación -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Indicador discreto de Autoguardado -->
+        <div id="save-indicator"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-line text-[11px] text-zinc-400 select-none"
+          title="Todos los cambios se guardan automáticamente en este navegador">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="hidden sm:inline text-emerald-400/90 font-medium">Guardado ✓</span>
+          <span class="sm:hidden text-emerald-400/90 font-medium">✓</span>
+          <span id="save-time" class="tabular-nums text-zinc-400">--:--</span>
+        </div>
+
+        <!-- Botón Exportar JSON -->
+        <button type="button" onclick="exportBackup()"
+          class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-surface hover:bg-elevated border border-line text-zinc-300 hover:text-white text-xs font-medium transition flex items-center gap-1.5"
+          title="Exportar respaldo completo en JSON">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span class="hidden lg:inline">Exportar</span>
+        </button>
+
+        <!-- Botón Importar JSON -->
+        <button type="button" onclick="triggerImportBackup()"
+          class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-surface hover:bg-elevated border border-line text-zinc-300 hover:text-white text-xs font-medium transition flex items-center gap-1.5"
+          title="Importar respaldo JSON">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+          <span class="hidden lg:inline">Importar</span>
+        </button>
+        <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" onchange="handleImportBackup(event)" />
+
+        <!-- Botón Nueva Operación -->
+        <button type="button" onclick="openOpModal()"
+          class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span class="hidden sm:inline">Operación</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación móvil -->
+    <div class="md:hidden border-t border-line px-3 py-1.5 flex items-center gap-1 bg-canvas">
+      <button type="button" data-tab="pipeline" onclick="switchTab('pipeline')"
+        class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5">
+        <span>Pipeline</span>
+        <span id="badge-tab-pipeline-m" class="px-1.5 py-0.5 text-[10px] rounded bg-zinc-800 tabular-nums">60</span>
+      </button>
+      <button type="button" data-tab="inventario" onclick="switchTab('inventario')"
+        class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5">
+        <span>Inventarios</span>
+        <span id="badge-tab-inventario-m" class="px-1.5 py-0.5 text-[10px] rounded bg-zinc-800 tabular-nums">0</span>
+      </button>
+      <button type="button" data-tab="historial" onclick="switchTab('historial')"
+        class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5">
+        <span>Historial</span>
+        <span id="badge-tab-historial-m" class="px-1.5 py-0.5 text-[10px] rounded bg-zinc-800 tabular-nums">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL
+       ===================================================================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- ===================================================================
+         SECCIÓN 1: PIPELINE ACTIVO
+         =================================================================== -->
+    <section id="section-pipeline" class="space-y-5">
+
+      <!-- KPIs ACCIONABLES ARRIBA (1 clic = filtra inmediatamente el pipeline) -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h1 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            Tablero de decisión · Clic en cualquier KPI para filtrar
+          </h1>
+          <button id="btn-clear-all-filters" type="button" onclick="clearAllFilters()"
+            class="hidden text-xs text-amber-400 hover:text-amber-300 font-medium transition flex items-center gap-1">
+            <span>Quitar filtros activos</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+
+        <div id="kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <!-- Renderizado dinámico de los 6 KPIs clicables -->
+        </div>
+      </div>
+
+      <!-- PANEL "QUÉ HACER HOY" (Acciones priorizadas por plazo y bloqueo) -->
+      <div class="bg-surface border border-line rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]"></span>
+            <h2 class="text-sm font-semibold text-zinc-100">Qué hacer hoy</h2>
+            <span id="today-count-pill" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25 tabular-nums">
+              0 prioritarias
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-today-scope" type="button" onclick="toggleTodayScope()"
+              class="text-xs text-zinc-400 hover:text-zinc-200 px-2.5 py-1 rounded-lg bg-elevated border border-line transition">
+              Ver más acciones
+            </button>
+            <button id="btn-collapse-today" type="button" onclick="toggleTodayCollapse()"
+              class="text-xs text-zinc-400 hover:text-zinc-200 px-2 py-1 rounded-lg hover:bg-elevated transition"
+              title="Contraer o expandir panel">
+              Ocultar
+            </button>
+          </div>
+        </div>
+        <div id="today-panel-body" class="divide-y divide-line/70 max-h-[380px] overflow-y-auto">
+          <!-- Renderizado dinámico de acciones priorizadas -->
+        </div>
+      </div>
+
+      <!-- BARRA DE BÚSQUEDA Y FILTROS (Asesor, Bloqueo, Modelo, Modo de Vista) -->
+      <div class="bg-surface border border-line rounded-2xl p-3 flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center justify-between">
+        <div class="flex flex-col sm:flex-row flex-1 gap-2">
+          <!-- Buscador instantáneo -->
+          <div class="relative flex-1 min-w-[200px]">
+            <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
+            </svg>
+            <input id="filter-search" type="text" placeholder="Buscar asesor, unidad, cliente, comentario... (tecla /)"
+              oninput="handleFilterChange()"
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-canvas border border-line text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60 transition" />
+            <button id="btn-clear-search" type="button" onclick="clearSearchInput()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 text-sm px-1">×</button>
+          </div>
+
+          <!-- Filtro por Asesor -->
+          <select id="filter-advisor" onchange="handleFilterChange()"
+            class="px-3 py-2 rounded-xl bg-canvas border border-line text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60 transition sm:w-48">
+            <option value="">Todos los asesores</option>
+          </select>
+
+          <!-- Filtro por Bloqueo -->
+          <select id="filter-blocker" onchange="handleBlockerSelectChange()"
+            class="px-3 py-2 rounded-xl bg-canvas border border-line text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60 transition sm:w-48">
+            <option value="">Todos los bloqueos</option>
+            <option value="dinero">Falta dinero / enganche</option>
+            <option value="linea">Espera línea</option>
+            <option value="credito">Crédito / aprobación</option>
+            <option value="sin_respuesta">Sin respuesta</option>
+            <option value="facturar">Listas para facturar</option>
+            <option value="unidad_color">Falta unidad o color</option>
+            <option value="otros">En curso / Cotizando</option>
+          </select>
+
+          <!-- Filtro por Modelo -->
+          <select id="filter-model" onchange="handleFilterChange()"
+            class="px-3 py-2 rounded-xl bg-canvas border border-line text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60 transition sm:w-44">
+            <option value="">Todos los modelos</option>
+          </select>
+        </div>
+
+        <!-- Controles de vista y resumen de resultados -->
+        <div class="flex items-center justify-between lg:justify-end gap-2 pt-1 lg:pt-0 border-t lg:border-t-0 border-line/60">
+          <span id="pipeline-results-count" class="text-xs text-zinc-400 tabular-nums whitespace-nowrap">
+            60 operaciones
+          </span>
+          <div class="flex items-center bg-canvas p-0.5 rounded-lg border border-line">
+            <button id="view-btn-advisors" type="button" onclick="setPipelineView('advisors')"
+              class="px-2.5 py-1 rounded-md text-xs font-medium transition">
+              Por asesor
+            </button>
+            <button id="view-btn-list" type="button" onclick="setPipelineView('list')"
+              class="px-2.5 py-1 rounded-md text-xs font-medium transition">
+              Lista
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENEDOR PRINCIPAL DEL PIPELINE (Vista por Asesor o Lista Compacta) -->
+      <div id="pipeline-container" class="space-y-3">
+        <!-- Renderizado dinámico -->
+      </div>
+
+    </section>
+
+    <!-- ===================================================================
+         SECCIÓN 2: INVENTARIOS (Empieza vacía + Agregar + Importar Texto/CSV)
+         =================================================================== -->
+    <section id="section-inventario" class="hidden space-y-5">
+
+      <!-- Cabecera y KPIs de Inventario -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-semibold text-zinc-100">Inventario de Unidades</h1>
+          <p class="text-xs text-zinc-400">Control rápido de disponibilidad para asignar y facturar operaciones del pipeline.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openInventoryImportModal()"
+            class="px-3 py-2 rounded-xl bg-surface hover:bg-elevated border border-line text-xs font-medium text-zinc-200 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span>Pegar lista / CSV</span>
+          </button>
+          <button type="button" onclick="openInventoryModal()"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Agregar unidad</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs clicables de Inventario -->
+      <div id="inv-kpi-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <!-- Renderizado dinámico -->
+      </div>
+
+      <!-- Filtros de Inventario -->
+      <div id="inv-toolbar" class="hidden bg-surface border border-line rounded-2xl p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+        <div class="flex flex-col sm:flex-row flex-1 gap-2">
+          <input id="inv-search" type="text" placeholder="Buscar modelo, paquete, color o n.º de inventario..."
+            oninput="renderInventory()"
+            class="flex-1 px-3 py-2 rounded-xl bg-canvas border border-line text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60" />
+          <select id="inv-filter-status" onchange="renderInventory()"
+            class="px-3 py-2 rounded-xl bg-canvas border border-line text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60 sm:w-44">
+            <option value="">Todos los estatus</option>
+            <option value="Libre">Libre</option>
+            <option value="Asignada">Asignada</option>
+            <option value="Apartada">Apartada</option>
+            <option value="Vendida">Vendida</option>
+          </select>
+        </div>
+        <span id="inv-results-count" class="text-xs text-zinc-400 tabular-nums">0 unidades</span>
+      </div>
+
+      <!-- Tabla / Estado vacío de Inventario -->
+      <div id="inv-container">
+        <!-- Renderizado dinámico -->
+      </div>
+
+    </section>
+
+    <!-- ===================================================================
+         SECCIÓN 3: HISTORIAL (Facturadas y Entregadas)
+         =================================================================== -->
+    <section id="section-historial" class="hidden space-y-5">
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-semibold text-zinc-100">Historial de Cierres</h1>
+          <p class="text-xs text-zinc-400">Operaciones facturadas y entregadas que ya salieron del pipeline activo.</p>
+        </div>
+        <div id="history-summary-pills" class="flex items-center gap-2 text-xs">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+
+      <!-- Filtros de Historial -->
+      <div id="history-toolbar" class="hidden bg-surface border border-line rounded-2xl p-3 flex flex-col sm:flex-row gap-2">
+        <input id="history-search" type="text" placeholder="Buscar en historial por asesor, unidad o nota de cierre..."
+          oninput="renderHistory()"
+          class="flex-1 px-3 py-2 rounded-xl bg-canvas border border-line text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60" />
+        <select id="history-filter-type" onchange="renderHistory()"
+          class="px-3 py-2 rounded-xl bg-canvas border border-line text-xs text-zinc-200 focus:outline-none focus:border-amber-500/60 sm:w-44">
+          <option value="">Todas (Facturadas y Entregadas)</option>
+          <option value="Facturada">Solo Facturadas</option>
+          <option value="Entregada">Solo Entregadas</option>
+        </select>
+      </div>
+
+      <!-- Contenedor de Historial -->
+      <div id="history-container">
+        <!-- Renderizado dinámico -->
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Pie discreto con utilidad de restauración -->
+  <footer class="border-t border-line/60 mt-8">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <span>Seguimiento Pro · Almacenamiento local automático (sin servidor)</span>
+      <button type="button" onclick="openResetModal()" class="text-zinc-500 hover:text-zinc-300 underline underline-offset-2 transition">
+        Restaurar 60 operaciones iniciales
+      </button>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODALES (Sin alert() ni confirm() nativos)
+       ===================================================================== -->
+
+  <!-- Modal 1: Crear / Editar Operación -->
+  <div id="modal-op" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-surface border border-line rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-surface z-10">
+        <h3 id="modal-op-title" class="text-sm font-semibold text-zinc-100">Editar operación</h3>
+        <button type="button" onclick="closeModal('modal-op')" class="text-zinc-400 hover:text-white text-lg leading-none px-1.5 py-0.5 rounded-lg hover:bg-elevated">×</button>
+      </div>
+      <form id="form-op" onsubmit="saveOperationForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="op-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="op-asesor" class="block text-[11px] font-medium text-zinc-400 mb-1">Asesor *</label>
+            <input id="op-asesor" list="advisors-datalist" required
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+            <datalist id="advisors-datalist"></datalist>
+          </div>
+          <div>
+            <label for="op-plazo" class="block text-[11px] font-medium text-zinc-400 mb-1">Plazo</label>
+            <input id="op-plazo" type="text" placeholder="Ej: Hoy, Mañana, 11 diciembre, —"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+        </div>
+
+        <div>
+          <label for="op-unidad" class="block text-[11px] font-medium text-zinc-400 mb-1">Unidad y Cliente *</label>
+          <input id="op-unidad" type="text" required placeholder="Ej: Aveo Paq E Acero metálico — Cliente: ..."
+            class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="op-estatus" class="block text-[11px] font-medium text-zinc-400 mb-1">Estatus *</label>
+            <input id="op-estatus" type="text" required placeholder="Ej: Autorizado, en espera de dinero"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+          <div>
+            <label for="op-fuente" class="block text-[11px] font-medium text-zinc-400 mb-1">Fuente</label>
+            <input id="op-fuente" type="text" placeholder="Ej: Notas, Audio V4, Gerencia"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+        </div>
+
+        <div>
+          <label for="op-siguiente" class="block text-[11px] font-medium text-zinc-400 mb-1">Siguiente paso / Qué falta</label>
+          <textarea id="op-siguiente" rows="2" placeholder="Acción concreta que destraba la operación"
+            class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60"></textarea>
+        </div>
+
+        <div>
+          <label for="op-comentario" class="block text-[11px] font-medium text-zinc-400 mb-1">Comentario completo</label>
+          <textarea id="op-comentario" rows="3" placeholder="Detalle textual de la operación"
+            class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-line flex items-center justify-between gap-2">
+          <button id="btn-delete-op" type="button" onclick="confirmDeleteOperation()"
+            class="hidden px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition">
+            Eliminar
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('modal-op')"
+              class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+              Cancelar
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
+              Guardar cambios
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Marcar Facturada / Entregada -->
+  <div id="modal-close-op" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-surface border border-line rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-zinc-100">Cerrar operación y enviar a Historial</h3>
+        <button type="button" onclick="closeModal('modal-close-op')" class="text-zinc-400 hover:text-white text-lg leading-none px-1.5 py-0.5 rounded-lg hover:bg-elevated">×</button>
+      </div>
+      <form onsubmit="submitCloseOperation(event)" class="p-5 space-y-4">
+        <input type="hidden" id="close-op-id" />
+        <div class="p-3 rounded-xl bg-canvas border border-line">
+          <div id="close-op-advisor" class="text-[11px] font-medium text-amber-400"></div>
+          <div id="close-op-unit" class="text-sm font-semibold text-zinc-100 mt-0.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-400 mb-2">Resultado de cierre</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="close-type" value="Facturada" checked class="peer sr-only" />
+              <div class="p-3 rounded-xl border border-line bg-canvas peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 text-center transition">
+                <div class="text-xs font-semibold text-zinc-100">Facturada</div>
+                <div class="text-[10px] text-zinc-400 mt-0.5">Factura emitida</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="close-type" value="Entregada" class="peer sr-only" />
+              <div class="p-3 rounded-xl border border-line bg-canvas peer-checked:border-sky-500 peer-checked:bg-sky-500/10 text-center transition">
+                <div class="text-xs font-semibold text-zinc-100">Entregada</div>
+                <div class="text-[10px] text-zinc-400 mt-0.5">Unidad entregada</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="close-op-note" class="block text-[11px] font-medium text-zinc-400 mb-1">Nota de cierre (opcional)</label>
+          <input id="close-op-note" type="text" placeholder="Ej: N.º de factura, folio o fecha de entrega"
+            class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/60" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-close-op')"
+            class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition">
+            Confirmar y mover a Historial
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Agregar / Editar Unidad de Inventario -->
+  <div id="modal-inv" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-surface border border-line rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+        <h3 id="modal-inv-title" class="text-sm font-semibold text-zinc-100">Agregar unidad a Inventario</h3>
+        <button type="button" onclick="closeModal('modal-inv')" class="text-zinc-400 hover:text-white text-lg leading-none px-1.5 py-0.5 rounded-lg hover:bg-elevated">×</button>
+      </div>
+      <form onsubmit="saveInventoryForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="inv-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="inv-modelo" class="block text-[11px] font-medium text-zinc-400 mb-1">Modelo *</label>
+            <input id="inv-modelo" list="models-datalist" required placeholder="Ej: Aveo, Captiva, Groove..."
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+            <datalist id="models-datalist">
+              <option value="Aveo"></option>
+              <option value="Captiva"></option>
+              <option value="Captiva PHEV"></option>
+              <option value="Groove"></option>
+              <option value="Spark"></option>
+              <option value="Spark EUV"></option>
+              <option value="Tornado Van"></option>
+              <option value="Colorado"></option>
+              <option value="Tracker"></option>
+              <option value="Trax"></option>
+              <option value="Tahoe"></option>
+              <option value="Traverse"></option>
+              <option value="S10"></option>
+              <option value="Express Max"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="inv-paquete" class="block text-[11px] font-medium text-zinc-400 mb-1">Paquete / Versión</label>
+            <input id="inv-paquete" type="text" placeholder="Ej: Paq E, Paq A, Premier"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="inv-color" class="block text-[11px] font-medium text-zinc-400 mb-1">Color *</label>
+            <input id="inv-color" type="text" required placeholder="Ej: Blanco, Acero metálico"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+          <div>
+            <label for="inv-numero" class="block text-[11px] font-medium text-zinc-400 mb-1">N.º de inventario / Serie *</label>
+            <input id="inv-numero" type="text" required placeholder="Ej: INV-4821 o últimos 6 VIN"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="inv-estatus" class="block text-[11px] font-medium text-zinc-400 mb-1">Estatus</label>
+            <select id="inv-estatus"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60">
+              <option value="Libre">Libre</option>
+              <option value="Asignada">Asignada</option>
+              <option value="Apartada">Apartada</option>
+              <option value="Vendida">Vendida</option>
+            </select>
+          </div>
+          <div>
+            <label for="inv-nota" class="block text-[11px] font-medium text-zinc-400 mb-1">Asesor / Nota (opcional)</label>
+            <input id="inv-nota" type="text" placeholder="Ej: Apartada por Kailim"
+              class="w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-zinc-100 focus:outline-none focus:border-amber-500/60" />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-line flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-inv')"
+            class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
+            Guardar unidad
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Importar Inventario pegando Texto o CSV -->
+  <div id="modal-inv-import" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-surface border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-surface z-10">
+        <div>
+          <h3 class="text-sm font-semibold text-zinc-100">Importar Inventario (Texto, CSV o Excel)</h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Pega líneas separadas por coma, punto y coma o tabulador (directo de Excel/Sheets).</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-inv-import')" class="text-zinc-400 hover:text-white text-lg leading-none px-1.5 py-0.5 rounded-lg hover:bg-elevated">×</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="text-[11px] text-zinc-400 bg-canvas border border-line rounded-xl p-3 font-mono">
+          Formato esperado por fila:<br />
+          <span class="text-amber-400">Modelo, Paquete, Color, N.º Inventario, Estatus</span><br />
+          <span class="text-zinc-500">Ejemplo: Aveo, Paq E, Acero metálico, CHV-1042, Libre</span>
+        </div>
+
+        <textarea id="inv-import-text" rows="6" oninput="previewInventoryImport()"
+          placeholder="Pega aquí tu lista o CSV...&#10;Aveo, Paq E, Blanco, 2026-01, Libre&#10;Captiva, Paq A, Blanca, 2026-02, Apartada"
+          class="w-full px-3 py-2.5 rounded-xl bg-canvas border border-line text-xs font-mono text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500/60"></textarea>
+
+        <div id="inv-import-preview" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="inv-import-preview-count" class="text-xs font-medium text-emerald-400">0 unidades detectadas</span>
+            <span class="text-[11px] text-zinc-500">Estatus por defecto: Libre</span>
+          </div>
+          <div class="max-h-40 overflow-y-auto border border-line rounded-xl bg-canvas">
+            <table class="w-full text-left text-[11px]">
+              <thead class="text-zinc-500 border-b border-line bg-surface sticky top-0">
+                <tr>
+                  <th class="px-2.5 py-1.5">Modelo</th>
+                  <th class="px-2.5 py-1.5">Paquete</th>
+                  <th class="px-2.5 py-1.5">Color</th>
+                  <th class="px-2.5 py-1.5">N.º Inv</th>
+                  <th class="px-2.5 py-1.5">Estatus</th>
+                </tr>
+              </thead>
+              <tbody id="inv-import-preview-body" class="divide-y divide-line/60 text-zinc-300"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-line">
+          <button type="button" onclick="closeModal('modal-inv-import')"
+            class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+            Cancelar
+          </button>
+          <button id="btn-confirm-inv-import" type="button" onclick="confirmInventoryImport()" disabled
+            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-950 font-semibold text-xs transition">
+            Importar unidades
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Confirmación genérica (reemplaza confirm() nativo) -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-line rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <h3 id="confirm-title" class="text-sm font-semibold text-zinc-100">Confirmar acción</h3>
+      <p id="confirm-message" class="text-xs text-zinc-400 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('modal-confirm')"
+          class="px-3.5 py-2 rounded-xl bg-elevated hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+          Cancelar
+        </button>
+        <button id="confirm-action-btn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast discreto de notificaciones -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       LÓGICA DE APLICACIÓN (JavaScript Vanilla, limpio y autoguardado)
+       ===================================================================== -->
+  <script>
+    'use strict';
+
+    /* =====================================================================
+       1. DATOS INICIALES (SEED): 60 OPERACIONES EXACTAS DE data.json
+       Campos por fila: [Asesor, Unidad, Estatus, Comentario, Siguiente paso, Plazo, Fuente]
+       ===================================================================== */
+    const SEED_OPERATIONS_RAW = [
+      ["Aneth Arreola", "Captiva Paq A Blanca", "Lista para facturar, sin unidad", "Lista para facturar, sin unidad. Conseguir unidad: la única es la dañada y la demo ya se vendió", "Conseguir unidad: la única es la dañada y la demo ya se vendió", "—", "Notas + Audio V4"],
+      ["Aneth Arreola", "Aveo Paq E Gris acero — Cliente: Señora / muchacha", "Propuesta enviada, sin respuesta", "Propuesta enviada, sin respuesta. Pidió abonar lo menos posible, propuesta a 72 meses enviada antes de reconsideración; llamar hoy para retomar", "Pidió abonar lo menos posible, propuesta a 72 meses enviada antes de reconsideración; llamar hoy para retomar", "Llamada hoy", "Notas + Audio V4"],
+      ["Mario Douglas", "Aveo Paq E Acero metálico", "Autorizado, en espera de dinero", "Autorizado, en espera de dinero. Cliente tendrá el dinero el 11-dic; confirmar color (al parecer solo hay 1 acero)", "Cliente tendrá el dinero el 11-dic; confirmar color (al parecer solo hay 1 acero)", "11 diciembre", "Notas + Audio V4"],
+      ["Mario Douglas", "Aveo Paq E Acero metálico — Cliente: — (los otros)", "Autorizado, en espera de dinero", "Autorizado, en espera de dinero. Pidieron préstamo al banco para completar enganche; espera liberación del banco", "Pidieron préstamo al banco para completar enganche; espera liberación del banco", "—", "Audio V4"],
+      ["Ricardo Partida", "Tahoe Blanca / interior negra", "Buscando unidad", "Buscando unidad. Conseguir otra Tahoe blanca con interior negra", "Conseguir otra Tahoe blanca con interior negra", "—", "Notas"],
+      ["Ricardo Partida", "Aveo Paq E Sin color (prob. blanco)", "Pérdida total, crédito por autorizar", "Pérdida total, crédito por autorizar. Espera que le den el dinero de la pérdida total, posiblemente esta semana; falta autorizar crédito", "Espera que le den el dinero de la pérdida total, posiblemente esta semana; falta autorizar crédito", "Esta semana", "Notas"],
+      ["Ricardo Partida", "Groove Paq D Gris oscuro", "En curso", "En curso. —", "—", "—", "Notas"],
+      ["Ricardo Partida", "Captiva PHEV Perla — Cliente: Elizabeth Quintero", "Cita pendiente", "Cita pendiente. Cita pendiente Captiva PHEV perla", "Cita pendiente Captiva PHEV perla", "—", "Notas"],
+      ["Ricardo Partida", "Captiva PHEV Sin color confirmado", "En curso", "En curso. Confirmar color", "Confirmar color", "—", "Notas"],
+      ["Ricardo Partida", "Aveo Blanco — Cliente: Amigo", "Preaprobado", "Preaprobado. Enviar cotización, evaluación de su coche y confirmación del cliente", "Enviar cotización, evaluación de su coche y confirmación del cliente", "—", "Audio V3"],
+      ["Ricardo Partida", "Aveo Paq A Negro", "Autorizado, en espera de dinero", "Autorizado, en espera de dinero. Cliente traiga dinero de enganche", "Cliente traiga dinero de enganche", "Próxima semana", "Audio V3"],
+      ["Ricardo Partida", "Captiva PHEV Rojo", "En espera de dinero / autorización", "En espera de dinero / autorización. Documentación para autorización del crédito y dinero", "Documentación para autorización del crédito y dinero", "—", "Audio V3"],
+      ["Ricardo Partida", "Colorado Plata", "Aprobado, en espera de dinero", "Aprobado, en espera de dinero. Traiga dinero para enganche para poder facturar", "Traiga dinero para enganche para poder facturar", "—", "Audio V3"],
+      ["Ricardo Partida", "Tracker Gris", "Autorizado, en espera de línea", "Autorizado, en espera de línea. Liberar línea para facturar; unidad ya asignada", "Liberar línea para facturar; unidad ya asignada", "5 diciembre", "Audio V3"],
+      ["Ricardo Partida", "Groove Blanco", "Cliente con dinero, espera entrega", "Cliente con dinero, espera entrega. Entregar la unidad", "Entregar la unidad", "5 diciembre", "Audio V3"],
+      ["Karen Medina", "—", "Armando su lista", "Armando su lista. Está haciendo una lista de todo lo que tiene en curso (sin detalle entregado)", "Está haciendo una lista de todo lo que tiene en curso (sin detalle entregado)", "—", "Notas"],
+      ["Manuel Rios", "Spark Beige", "En espera de pago de pérdida", "En espera de pago de pérdida. Esperando el pago de una pérdida", "Esperando el pago de una pérdida", "Antes del 12 dic", "Notas"],
+      ["Manuel Rios", "Captiva Paq A Roja (posible blanca)", "Falta dinero", "Falta dinero. Definir color roja/blanca y que llegue el dinero", "Definir color roja/blanca y que llegue el dinero", "—", "Notas"],
+      ["Manuel Rios", "Tracker 2027 / Trax 2027", "Renovación, aún no salen", "Renovación, aún no salen. Modelos 2027 aún no salen", "Modelos 2027 aún no salen", "—", "Notas"],
+      ["Manuel Rios", "Colorado — Cliente: Raúl", "Cliente fuerte, sin ingresar", "Cliente fuerte, sin ingresar. Viene en la semana a ver una Colorado; aún sin ingresar y sin nada", "Viene en la semana a ver una Colorado; aún sin ingresar y sin nada", "Esta semana", "Notas"],
+      ["Manuel Rios", "Groove Paq F 2027 Por definir", "En curso", "En curso. Definir color", "Definir color", "—", "Notas"],
+      ["Manuel Rios", "Aveo Paq F Plata", "Aprobado / preaprobado", "Aprobado / preaprobado. Confirmar línea de facturación; entrega 3-dic según audio", "Confirmar línea de facturación; entrega 3-dic según audio", "3 diciembre", "Audio V2/V3"],
+      ["Andrea Álvarez", "Captiva PHEV", "Aprobado, falta dinero", "Aprobado, falta dinero. Dinero en cuanto venda su unidad/dinero", "Dinero en cuanto venda su unidad/dinero", "—", "Notas"],
+      ["Andrea Álvarez", "Aveo Paq E", "En curso", "En curso. Traer las nóminas", "Traer las nóminas", "—", "Notas"],
+      ["Armando Chavarin", "Captiva Paq A Acero metálico", "En espera de línea", "En espera de línea. Solo espera línea para facturarla", "Solo espera línea para facturarla", "—", "Notas"],
+      ["Armando Chavarin", "Captiva Black Edition Paq Black Ed.", "Preaprobado", "Preaprobado. Cliente está en Estados Unidos; preaprobado", "Cliente está en Estados Unidos; preaprobado", "—", "Notas"],
+      ["Armando Chavarin", "Aveo Paq F Sin color definido", "Sin dinero", "Sin dinero. Ingresado desde Right Solution, sin dinero", "Ingresado desde Right Solution, sin dinero", "—", "Notas"],
+      ["Armando Chavarin", "Spark Paq A Beige", "En curso", "En curso. —", "—", "—", "Notas"],
+      ["Armando Chavarin", "Unidad (sin modelo)", "En espera de unidad y línea", "En espera de unidad y línea. Planta no asignó unidad, no hay línea ni dinero de por medio; reenviar correo a Milka. Era para el sábado, pasó al lunes; se liberan 2 líneas mañana y sería la 1ª en facturarse", "Planta no asignó unidad, no hay línea ni dinero de por medio; reenviar correo a Milka. Era para el sábado, pasó al lunes; se liberan 2 líneas mañana y sería la 1ª en facturarse", "Mañana", "Audio V1"],
+      ["Kailim Torrelles", "Aveo Hatchback Paq B Azul Persuasión", "Autorizado GMF, se factura miércoles", "Autorizado GMF, se factura miércoles. Facturar el miércoles", "Facturar el miércoles", "Miércoles", "Notas"],
+      ["Kailim Torrelles", "Spark Azul con techo blanco", "Revisión BBVA", "Revisión BBVA. Revisión de BBVA", "Revisión de BBVA", "—", "Notas"],
+      ["Kailim Torrelles", "— — Cliente: Raymundo (de Rosario)", "En curso", "En curso. Seguimiento a Raymundo, de Rosario", "Seguimiento a Raymundo, de Rosario", "—", "Notas"],
+      ["Kailim Torrelles", "Spark EUV Paq F Gris metálico / gris — Cliente: — (mismo cliente, 2 unidades)", "Aprobado", "Aprobado. Traiga dinero / enganche $65,000; apartar unidad", "Traiga dinero / enganche $65,000; apartar unidad", "10 diciembre", "Audio V2"],
+      ["Kailim Torrelles", "Aveo Paq F Azul", "En espera de llegada y línea", "En espera de llegada y línea. Llegada de unidad a planta (retrasada) y línea de facturación", "Llegada de unidad a planta (retrasada) y línea de facturación", "Semana siguiente", "Audio V2"],
+      ["Erick Garzón", "Tornado Van", "Autorizada", "Autorizada. Queda este mes", "Queda este mes", "Diciembre", "Notas"],
+      ["Erick Garzón", "Tornado Van", "Autorizada por $70,000", "Autorizada por $70,000. Autorización por 70 mil pesos", "Autorización por 70 mil pesos", "—", "Notas"],
+      ["Erick Garzón", "Aveo Paq F", "Coacreditado", "Coacreditado. Operación con coacreditado", "Operación con coacreditado", "—", "Notas"],
+      ["Melisa Salgado", "Captiva Paq Sin paquete — Cliente: Cliente americano", "Sin crédito, nada", "Sin crédito, nada. Cliente americano, sin crédito ni avance", "Cliente americano, sin crédito ni avance", "—", "Notas"],
+      ["Melisa Salgado", "— — Cliente: Clientes diamante", "Seguimiento", "Seguimiento. Seguimiento a clientes diamante", "Seguimiento a clientes diamante", "—", "Notas"],
+      ["Melisa Salgado", "Aveo Paq D Blanco — Cliente: Señora", "Preaprobada", "Preaprobada. Definir enganche $85,000, cotizar seguro y mensualidad; propuesta en preparación", "Definir enganche $85,000, cotizar seguro y mensualidad; propuesta en preparación", "—", "Audio V2"],
+      ["Melisa Salgado", "Captiva Paq B Blanca", "Autorizada GMF, línea asignada", "Autorizada GMF, línea asignada. Entrega de unidad (por llegar a planta, se esperaba semana pasada)", "Entrega de unidad (por llegar a planta, se esperaba semana pasada)", "—", "Audio V2"],
+      ["Melisa Salgado", "Tornado Van Blanca", "Autorizada, en espera de línea", "Autorizada, en espera de línea. Liberar línea (la actual se usa para la Captiva B); se espera liberar mañana", "Liberar línea (la actual se usa para la Captiva B); se espera liberar mañana", "Mañana", "Audio V2"],
+      ["Orlando Valenzuela", "Base de datos", "Sin respuesta", "Sin respuesta. Sin respuesta de base de datos", "Sin respuesta de base de datos", "—", "Notas"],
+      ["Orlando Valenzuela", "Tahoe", "Cliente quiere vender primero", "Cliente quiere vender primero. Cliente quiere vender primero su Mini", "Cliente quiere vender primero su Mini", "—", "Notas"],
+      ["Orlando Valenzuela", "Tornado Van", "En revisión de dinero", "En revisión de dinero. Lo ve con el asistente del dinero", "Lo ve con el asistente del dinero", "—", "Notas"],
+      ["Orlando Valenzuela", "Colorado Plata — Cliente: Persona moral", "Aprobado", "Aprobado. Documentación persona moral: RFC, CURP, comprobante domicilio, INE; cotización seguro ($29,000 ref.)", "Documentación persona moral: RFC, CURP, comprobante domicilio, INE; cotización seguro ($29,000 ref.)", "—", "Audio V2"],
+      ["Orlando Valenzuela", "Aveo Azul", "En espera de dinero", "En espera de dinero. Pague enganche $20,000 para completar facturación", "Pague enganche $20,000 para completar facturación", "Mañana", "Audio V2"],
+      ["Adriana Gutiérrez", "Traverse 2026 Blanca — Cliente: — (señora, persona moral)", "Ingresado, crédito en revisión", "Ingresado, crédito en revisión. Ingresado a leasing como persona moral (no quedó como física); esperar autorización para facturar; ya tiene dinero de enganche", "Ingresado a leasing como persona moral (no quedó como física); esperar autorización para facturar; ya tiene dinero de enganche", "Recién ingresado", "Notas + Audio V1/V3"],
+      ["Adriana Gutiérrez", "Aveo Paq F Sin color definido — Cliente: Cristian Parra", "Aprobado, cliente no contesta", "Aprobado, cliente no contesta. Contactar al cliente; si no responde, unidad puede ir a otro cliente", "Contactar al cliente; si no responde, unidad puede ir a otro cliente", "—", "Notas + Audio V1/V3"],
+      ["Adriana Gutiérrez", "Captiva PHEV — Cliente: María de Jesús Arellano", "Aprobada (cliente diamante)", "Aprobada (cliente diamante). Vender su Captiva 2025 Premium seminueva: apoyo HG Motors y primo en Kavak, para tomarla a cuenta", "Vender su Captiva 2025 Premium seminueva: apoyo HG Motors y primo en Kavak, para tomarla a cuenta", "Sin fecha", "Notas + Audio V1/V3"],
+      ["Adriana Gutiérrez", "S10 Doble Cabina 2027", "Cotizando", "Cotizando. Cliente defina entre S10 y Express Max", "Cliente defina entre S10 y Express Max", "—", "Notas + Audio V1/V3"],
+      ["Adriana Gutiérrez", "Express Max", "Cotizando", "Cotizando. Cliente defina entre S10 y Express Max", "Cliente defina entre S10 y Express Max", "—", "Notas + Audio V1/V3"],
+      ["Adriana Gutiérrez", "Groove 2027 Paq Estándar Roja — Cliente: Arturo Ortega", "Aprobado GM Financial", "Aprobado GM Financial. Concretar compra/facturación; unidad en inventario", "Concretar compra/facturación; unidad en inventario", "—", "Notas + Audio V1/V3"],
+      ["Adriana Gutiérrez", "Tornado — Cliente: El Eddy", "Seguimiento recompra", "Seguimiento recompra. Llamarle hoy, enviar cotización contado y crédito por más Tornados", "Llamarle hoy, enviar cotización contado y crédito por más Tornados", "Hoy", "Audio V1/V3"],
+      ["Cesar Contreras", "Captiva PHEV Rojo (por definir)", "En curso", "En curso. Definir color", "Definir color", "—", "Notas"],
+      ["Cesar Contreras", "Groove 2027", "En crédito, esperando aprobación", "En crédito, esperando aprobación. Esperar aprobación de crédito", "Esperar aprobación de crédito", "—", "Notas"],
+      ["Cesar Contreras", "Tornado Van", "Ingresado viernes, falta dinero", "Ingresado viernes, falta dinero. Ingresó el viernes; falta el dinero", "Ingresó el viernes; falta el dinero", "—", "Notas"],
+      ["Cesar Contreras", "Aveo Paq F Sin color", "Sin aprobación", "Sin aprobación. Sin color y sin aprobación", "Sin color y sin aprobación", "—", "Notas"],
+      ["Cesar Contreras", "Spark EUV", "Autorizado, falta dinero", "Autorizado, falta dinero. Falta el dinero", "Falta el dinero", "—", "Notas"],
+      ["Cesar Contreras", "Captiva Gasolina Premier Paq C", "Autorizada, falta dinero", "Autorizada, falta dinero. Falta el dinero", "Falta el dinero", "—", "Notas"]
+    ];
+
+    const STORAGE_KEY = 'seguimiento_pro_chevrolet_v1';
+
+    /* =====================================================================
+       2. ESTADO GLOBAL DE LA APLICACIÓN
+       ===================================================================== */
+    let appState = {
+      operations: [],   // Pipeline activo
+      history: [],      // Operaciones facturadas / entregadas
+      inventory: [],    // Unidades en inventario (empieza vacía)
+      lastSavedAt: null
+    };
+
+    // Estado de UI (filtros, pestaña activa, vista)
+    let uiState = {
+      activeTab: 'pipeline',        // 'pipeline' | 'inventario' | 'historial'
+      activeKpi: '',                // '' | 'dinero' | 'linea' | 'credito' | 'sin_respuesta' | 'facturar'
+      pipelineView: 'advisors',     // 'advisors' | 'list'
+      collapsedAdvisors: {},        // { [asesor]: boolean }
+      todayExpanded: false,         // false = top 8 urgentes, true = top 25
+      todayCollapsed: false,
+      invStatusKpi: '',             // '' | 'Libre' | 'Asignada' | 'Apartada' | 'Vendida'
+      pendingImportRows: []         // Filas previsualizadas para importar inventario
+    };
+
+    let confirmCallback = null;
+
+    /* =====================================================================
+       3. INICIALIZACIÓN Y PERSISTENCIA (AUTOGUARDADO EN localStorage)
+       ===================================================================== */
+
+    /**
+     * Convierte el arreglo semilla de 60 filas en objetos estructurados con ID único.
+     */
+    function buildSeedOperations() {
+      return SEED_OPERATIONS_RAW.map((row, idx) => ({
+        id: 'op-seed-' + String(idx + 1).padStart(2, '0'),
+        asesor: row[0],
+        unidad: row[1],
+        estatus: row[2],
+        comentario: row[3],
+        siguientePaso: row[4],
+        plazo: row[5],
+        fuente: row[6]
+      }));
+    }
+
+    /**
+     * Carga el estado desde localStorage o inicializa con las 60 operaciones semilla.
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.operations)) {
+            appState = {
+              operations: parsed.operations,
+              history: Array.isArray(parsed.history) ? parsed.history : [],
+              inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+              lastSavedAt: parsed.lastSavedAt || new Date().toISOString()
+            };
+            updateSaveIndicator(false);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error al leer localStorage:', err);
+      }
+
+      // Primera carga: incrustar las 60 operaciones exactas y dejar Inventario e Historial vacíos
+      appState = {
+        operations: buildSeedOperations(),
+        history: [],
+        inventory: [],
+        lastSavedAt: new Date().toISOString()
+      };
+      persistState(false);
+    }
+
+    /**
+     * Autoguarda inmediatamente en localStorage y actualiza el indicador visual con la hora.
+     */
+    function persistState(flash = true) {
+      appState.lastSavedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Error al guardar en localStorage:', err);
+        showToast('No se pudo guardar en localStorage (espacio lleno o modo privado).', 'error');
+      }
+      updateSaveIndicator(flash);
+    }
+
+    /**
+     * Actualiza la hora del indicador 'Guardado ✓ HH:MM'.
+     */
+    function updateSaveIndicator(flash) {
+      const timeEl = document.getElementById('save-time');
+      const boxEl = document.getElementById('save-indicator');
+      if (!timeEl || !boxEl) return;
+
+      const d = appState.lastSavedAt ? new Date(appState.lastSavedAt) : new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      timeEl.textContent = `${hh}:${mm}`;
+
+      if (flash) {
+        boxEl.classList.remove('save-flash');
+        void boxEl.offsetWidth; // Reinicia animación CSS
+        boxEl.classList.add('save-flash');
+      }
+    }
+
+    /* =====================================================================
+       4. CLASIFICACIÓN INTELIGENTE (KPIs, BLOQUEOS, MODELOS Y PRIORIDAD)
+       ===================================================================== */
+
+    /**
+     * Normaliza texto (minúsculas, sin acentos) para búsquedas y reglas precisas.
+     */
+    function norm(str) {
+      return (str || '')
+        .toString()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    /**
+     * Escapa HTML para renderizado seguro contra inyección.
+     */
+    function esc(str) {
+      return (str || '')
+        .toString()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Detecta el modelo Chevrolet principal de la operación para filtrar rápidamente.
+     */
+    function extractModel(unidad) {
+      const u = norm(unidad);
+      if (u.includes('captiva phev')) return 'Captiva PHEV';
+      if (u.includes('captiva')) return 'Captiva';
+      if (u.includes('aveo')) return 'Aveo';
+      if (u.includes('groove')) return 'Groove';
+      if (u.includes('spark euv')) return 'Spark EUV';
+      if (u.includes('spark')) return 'Spark';
+      if (u.includes('tornado')) return 'Tornado / Van';
+      if (u.includes('colorado')) return 'Colorado';
+      if (u.includes('tracker') || u.includes('trax')) return 'Tracker / Trax';
+      if (u.includes('tahoe')) return 'Tahoe';
+      if (u.includes('traverse')) return 'Traverse';
+      if (u.includes('s10')) return 'S10';
+      if (u.includes('express')) return 'Express Max';
+      return 'Sin modelo / Otro';
+    }
+
+    /**
+     * Clasifica cada operación en sus categorías de bloqueo/KPI accionables.
+     * Una operación puede pertenecer a más de un KPI si tiene doble bloqueo (ej: dinero y crédito).
+     */
+    function getOpCategories(op) {
+      const est = norm(op.estatus);
+      const com = norm(op.comentario);
+      const sig = norm(op.siguientePaso);
+      const all = `${est} ${com} ${sig}`;
+
+      const cats = new Set();
+
+      // 1. Falta dinero / enganche
+      const hasMoneyBlocker =
+        (all.includes('dinero') && !all.includes('con dinero') && !all.includes('ya tiene dinero') && !all.includes('ni dinero de por medio')) ||
+        all.includes('enganche') && !all.includes('ya tiene dinero de enganche') ||
+        all.includes('pago de perdida') ||
+        all.includes('perdida total') ||
+        all.includes('prestamo al banco') ||
+        all.includes('vender primero') ||
+        all.includes('vender su captiva') ||
+        all.includes('venda su unidad') ||
+        all.includes('revision de dinero');
+      if (hasMoneyBlocker) cats.add('dinero');
+
+      // 2. Espera línea
+      const hasLineBlocker =
+        est.includes('espera de linea') ||
+        est.includes('unidad y linea') ||
+        est.includes('llegada y linea') ||
+        all.includes('liberar linea') ||
+        all.includes('confirmar linea') ||
+        all.includes('espera linea') ||
+        all.includes('no hay linea');
+      if (hasLineBlocker) cats.add('linea');
+
+      // 3. Crédito / aprobación pendiente
+      const hasCreditBlocker =
+        est.includes('preaprob') ||
+        est.includes('revision bbva') ||
+        est.includes('credito por autorizar') ||
+        est.includes('credito en revision') ||
+        est.includes('esperando aprobacion') ||
+        est.includes('sin aprobacion') ||
+        est.includes('sin credito') ||
+        est.includes('coacreditado') ||
+        est.includes('autorizacion') ||
+        all.includes('traer las nominas') ||
+        all.includes('documentacion para autorizacion');
+      if (hasCreditBlocker) cats.add('credito');
+
+      // 4. Sin respuesta / cliente no contesta
+      const hasNoResponse =
+        all.includes('sin respuesta') ||
+        all.includes('no contesta') ||
+        all.includes('no responde');
+      if (hasNoResponse) cats.add('sin_respuesta');
+
+      // 5. Listas para facturar / entregar (autorizadas listas o con fecha de factura/entrega)
+      const isReadyToInvoice =
+        est.includes('lista para facturar') ||
+        est.includes('se factura') ||
+        est.includes('espera entrega') ||
+        est.includes('linea asignada') ||
+        all.includes('concretar compra/facturacion') ||
+        ((est === 'autorizada' || est.startsWith('autorizada por')) && !hasMoneyBlocker && !hasLineBlocker && !hasCreditBlocker) ||
+        (est === 'aprobado' && all.includes('documentacion persona moral') && !hasMoneyBlocker);
+      if (isReadyToInvoice) cats.add('facturar');
+
+      // 6. Falta unidad o color (útil como filtro adicional en el selector)
+      const hasUnitOrColor =
+        est.includes('sin unidad') ||
+        est.includes('buscando unidad') ||
+        est.includes('unidad y linea') ||
+        est.includes('llegada y linea') ||
+        all.includes('definir color') ||
+        all.includes('confirmar color') ||
+        all.includes('sin color') ||
+        all.includes('conseguir unidad') ||
+        all.includes('conseguir otra');
+      if (hasUnitOrColor) cats.add('unidad_color');
+
+      if (cats.size === 0) cats.add('otros');
+      return cats;
+    }
+
+    /**
+     * Calcula prioridad y etiqueta de urgencia para el panel 'Qué hacer hoy'.
+     */
+    function getPriorityMeta(op) {
+      const plazo = norm(op.plazo);
+      const all = norm(`${op.estatus} ${op.siguientePaso}`);
+      const cats = getOpCategories(op);
+
+      let score = 10;
+      let urgencyLabel = 'Seguimiento';
+      let urgencyTone = 'zinc';
+
+      // Prioridad por Plazo explícito
+      if (plazo.includes('hoy') || all.includes('llamar hoy') || all.includes('llamarle hoy')) {
+        score += 100;
+        urgencyLabel = 'HOY';
+        urgencyTone = 'rose';
+      } else if (plazo.includes('manana')) {
+        score += 88;
+        urgencyLabel = 'MAÑANA';
+        urgencyTone = 'amber';
+      } else if (plazo.includes('miercoles')) {
+        score += 82;
+        urgencyLabel = 'MIÉRCOLES';
+        urgencyTone = 'amber';
+      } else if (plazo.includes('3 diciembre') || plazo.includes('5 diciembre')) {
+        score += 80;
+        urgencyLabel = op.plazo.toUpperCase();
+        urgencyTone = 'rose';
+      } else if (plazo.includes('esta semana')) {
+        score += 70;
+        urgencyLabel = 'ESTA SEMANA';
+        urgencyTone = 'amber';
+      } else if (plazo.includes('10 diciembre') || plazo.includes('11 diciembre') || plazo.includes('antes del 12')) {
+        score += 62;
+        urgencyLabel = op.plazo.toUpperCase();
+        urgencyTone = 'sky';
+      } else if (plazo.includes('recien ingresado')) {
+        score += 52;
+        urgencyLabel = 'RECIÉN INGRESADO';
+        urgencyTone = 'sky';
+      } else if (plazo.includes('proxima semana') || plazo.includes('semana siguiente') || plazo.includes('diciembre')) {
+        score += 42;
+        urgencyLabel = op.plazo.toUpperCase();
+        urgencyTone = 'zinc';
+      }
+
+      // Bonus por impacto comercial del bloqueo
+      if (cats.has('facturar')) {
+        score += 35;
+        if (urgencyLabel === 'Seguimiento') {
+          urgencyLabel = 'LISTA FACTURAR';
+          urgencyTone = 'emerald';
+        }
+      }
+      if (cats.has('linea')) {
+        score += 30;
+        if (urgencyLabel === 'Seguimiento') {
+          urgencyLabel = 'LIBERAR LÍNEA';
+          urgencyTone = 'violet';
+        }
+      }
+      if (cats.has('sin_respuesta')) {
+        score += 28;
+        if (urgencyLabel === 'Seguimiento') {
+          urgencyLabel = 'SIN RESPUESTA';
+          urgencyTone = 'rose';
+        }
+      }
+      if (cats.has('dinero')) {
+        score += 18;
+      }
+      if (cats.has('credito')) {
+        score += 14;
+      }
+
+      // Penalizar ligeramente si no hay acción concreta ("—")
+      if (!op.siguientePaso || op.siguientePaso.trim() === '—') {
+        score -= 20;
+      }
+
+      return { score, urgencyLabel, urgencyTone, cats };
+    }
+
+    /**
+     * Devuelve clases de color semánticas para el badge de estatus de cada unidad.
+     */
+    function getStatusBadgeStyle(op) {
+      const cats = getOpCategories(op);
+      const est = norm(op.estatus);
+
+      if (cats.has('sin_respuesta') || est.includes('sin credito') || est.includes('sin aprobacion')) {
+        return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      }
+      if (cats.has('facturar')) {
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      }
+      if (cats.has('linea')) {
+        return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+      }
+      if (cats.has('dinero')) {
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      }
+      if (cats.has('credito')) {
+        return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      }
+      return 'bg-zinc-800/90 text-zinc-300 border-zinc-700';
+    }
+
+    /**
+     * Devuelve clases de color para badges de urgencia.
+     */
+    function getToneClasses(tone) {
+      const map = {
+        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        violet: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        zinc: 'bg-zinc-800 text-zinc-400 border-zinc-700'
+      };
+      return map[tone] || map.zinc;
+    }
+
+    /* =====================================================================
+       5. RENDERIZADO GLOBAL Y NAVEGACIÓN
+       ===================================================================== */
+
+    function renderAll() {
+      updateTabBadges();
+      populateFilterSelects();
+      renderKpis();
+      renderTodayPanel();
+      renderPipeline();
+      renderInventory();
+      renderHistory();
+      updateActiveTabUI();
+    }
+
+    function switchTab(tab) {
+      uiState.activeTab = tab;
+      updateActiveTabUI();
+    }
+
+    function updateActiveTabUI() {
+      const sections = ['pipeline', 'inventario', 'historial'];
+      sections.forEach(sec => {
+        const el = document.getElementById(`section-${sec}`);
+        if (el) el.classList.toggle('hidden', uiState.activeTab !== sec);
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === uiState.activeTab;
+        btn.className = isActive
+          ? 'nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-elevated text-zinc-100 border border-zinc-700/80 shadow-sm flex-1 md:flex-initial'
+          : 'nav-tab px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-elevated/50 flex-1 md:flex-initial';
+      });
+    }
+
+    function updateTabBadges() {
+      const pCount = appState.operations.length;
+      const iCount = appState.inventory.length;
+      const hCount = appState.history.length;
+
+      ['badge-tab-pipeline', 'badge-tab-pipeline-m'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = pCount;
+      });
+      ['badge-tab-inventario', 'badge-tab-inventario-m'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = iCount;
+      });
+      ['badge-tab-historial', 'badge-tab-historial-m'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = hCount;
+      });
+    }
+
+    /* =====================================================================
+       6. KPIs ACCIONABLES ARRIBA (1 CLIC = FILTRA)
+       ===================================================================== */
+
+    function renderKpis() {
+      const ops = appState.operations;
+      const counts = {
+        all: ops.length,
+        dinero: 0,
+        linea: 0,
+        credito: 0,
+        sin_respuesta: 0,
+        facturar: 0
+      };
+
+      ops.forEach(op => {
+        const cats = getOpCategories(op);
+        if (cats.has('dinero')) counts.dinero++;
+        if (cats.has('linea')) counts.linea++;
+        if (cats.has('credito')) counts.credito++;
+        if (cats.has('sin_respuesta')) counts.sin_respuesta++;
+        if (cats.has('facturar')) counts.facturar++;
+      });
+
+      const kpiDefs = [
+        { key: '', label: 'Total en curso', value: counts.all, sub: 'Todo el pipeline', accent: 'text-zinc-100', ring: 'border-zinc-400 bg-zinc-800/70', dot: 'bg-zinc-400' },
+        { key: 'dinero', label: 'Falta dinero / enganche', value: counts.dinero, sub: 'Cobrar / confirmar', accent: 'text-amber-400', ring: 'border-amber-500/70 bg-amber-500/10', dot: 'bg-amber-400' },
+        { key: 'linea', label: 'Espera línea', value: counts.linea, sub: 'Gestionar liberación', accent: 'text-violet-400', ring: 'border-violet-500/70 bg-violet-500/10', dot: 'bg-violet-400' },
+        { key: 'credito', label: 'Crédito / aprobación', value: counts.credito, sub: 'Empujar autorización', accent: 'text-sky-400', ring: 'border-sky-500/70 bg-sky-500/10', dot: 'bg-sky-400' },
+        { key: 'sin_respuesta', label: 'Sin respuesta', value: counts.sin_respuesta, sub: 'Rescatar hoy', accent: 'text-rose-400', ring: 'border-rose-500/70 bg-rose-500/10', dot: 'bg-rose-400' },
+        { key: 'facturar', label: 'Listas para facturar', value: counts.facturar, sub: 'Cerrar y entregar', accent: 'text-emerald-400', ring: 'border-emerald-500/70 bg-emerald-500/10', dot: 'bg-emerald-400' }
+      ];
+
+      const grid = document.getElementById('kpi-grid');
+      grid.innerHTML = kpiDefs.map(kpi => {
+        const isSelected = uiState.activeKpi === kpi.key;
+        const cardClasses = isSelected
+          ? `border ${kpi.ring} shadow-sm`
+          : 'border border-line bg-surface hover:bg-elevated hover:border-zinc-700';
+
+        return `
+          <button type="button" onclick="toggleKpiFilter('${kpi.key}')"
+            class="text-left p-3.5 rounded-2xl transition group cursor-pointer ${cardClasses}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 leading-tight">${kpi.label}</span>
+              <span class="w-2 h-2 rounded-full shrink-0 ${kpi.dot} ${isSelected ? 'opacity-100' : 'opacity-60'}"></span>
+            </div>
+            <div class="text-2xl font-bold tracking-tight tabular-nums ${kpi.accent}">${kpi.value}</div>
+            <div class="text-[10px] text-zinc-500 mt-1 flex items-center justify-between">
+              <span>${kpi.sub}</span>
+              <span class="text-zinc-400 opacity-0 group-hover:opacity-100 transition">${isSelected ? 'Activo' : 'Filtrar →'}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Filtra al instante al hacer clic en un KPI superior.
+     */
+    function toggleKpiFilter(key) {
+      if (key === '') {
+        uiState.activeKpi = '';
+      } else {
+        uiState.activeKpi = (uiState.activeKpi === key) ? '' : key;
+      }
+
+      // Sincronizar dropdown de bloqueos
+      const blockerSel = document.getElementById('filter-blocker');
+      if (blockerSel) blockerSel.value = uiState.activeKpi;
+
+      renderKpis();
+      renderPipeline();
+      updateClearFiltersButton();
+    }
+
+    /* =====================================================================
+       7. PANEL "QUÉ HACER HOY" (Acciones priorizadas por plazo y bloqueo)
+       ===================================================================== */
+
+    function renderTodayPanel() {
+      const body = document.getElementById('today-panel-body');
+      const pill = document.getElementById('today-count-pill');
+      const toggleBtn = document.getElementById('btn-toggle-today-scope');
+      const collapseBtn = document.getElementById('btn-collapse-today');
+
+      collapseBtn.textContent = uiState.todayCollapsed ? 'Mostrar' : 'Ocultar';
+      body.classList.toggle('hidden', uiState.todayCollapsed);
+
+      const prioritized = appState.operations
+        .map(op => ({ op, meta: getPriorityMeta(op) }))
+        .filter(item => item.meta.score >= 30)
+        .sort((a, b) => b.meta.score - a.meta.score);
+
+      const highPriorityCount = prioritized.filter(item => item.meta.score >= 55).length;
+      pill.textContent = `${highPriorityCount} urgentes · ${prioritized.length} accionables`;
+
+      const limit = uiState.todayExpanded ? 25 : 6;
+      const visible = prioritized.slice(0, limit);
+
+      toggleBtn.classList.toggle('hidden', prioritized.length <= 6);
+      toggleBtn.textContent = uiState.todayExpanded
+        ? 'Ver solo top 6'
+        : `Ver más (${Math.min(prioritized.length, 25)})`;
+
+      if (visible.length === 0) {
+        body.innerHTML = `
+          <div class="p-6 text-center text-xs text-zinc-500">
+            Sin bloqueos urgentes en este momento. Todas las operaciones están al día.
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = visible.map(({ op, meta }) => {
+        const actionText = (op.siguientePaso && op.siguientePaso !== '—') ? op.siguientePaso : op.comentario;
+        const plazoDisplay = (op.plazo && op.plazo !== '—') ? op.plazo : 'Sin fecha';
+
+        return `
+          <div class="px-4 py-3 hover:bg-elevated/60 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-md border ${getToneClasses(meta.urgencyTone)}">
+                  ${esc(meta.urgencyLabel)}
+                </span>
+                <button type="button" onclick="quickFilterAdvisor('${esc(op.asesor)}')"
+                  class="text-xs font-semibold text-zinc-200 hover:text-amber-400 transition">
+                  ${esc(op.asesor)}
+                </button>
+                <span class="text-zinc-600">·</span>
+                <span class="text-xs text-zinc-300 font-medium truncate max-w-md">${esc(op.unidad)}</span>
+                ${op.plazo && op.plazo !== '—' ? `<span class="text-[11px] text-zinc-500 ml-auto sm:ml-1">Plazo: <strong class="text-zinc-300 font-medium">${esc(plazoDisplay)}</strong></span>` : ''}
+              </div>
+              <p class="text-xs text-zinc-400 leading-relaxed">
+                <span class="text-zinc-500 font-medium">Siguiente paso:</span> ${esc(actionText)}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openOpModal('${op.id}')"
+                class="px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-zinc-700 border border-line text-[11px] font-medium text-zinc-200 transition">
+                Actualizar
+              </button>
+              <button type="button" onclick="openCloseOpModal('${op.id}')"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-medium text-emerald-300 transition">
+                Facturar / Entregar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTodayScope() {
+      uiState.todayExpanded = !uiState.todayExpanded;
+      renderTodayPanel();
+    }
+
+    function toggleTodayCollapse() {
+      uiState.todayCollapsed = !uiState.todayCollapsed;
+      renderTodayPanel();
+    }
+
+    /* =====================================================================
+       8. FILTROS Y VISTA POR ASESOR (13 ASESORES) / LISTA COMPACTA
+       ===================================================================== */
+
+    function populateFilterSelects() {
+      const advisorSel = document.getElementById('filter-advisor');
+      const modelSel = document.getElementById('filter-model');
+      const datalist = document.getElementById('advisors-datalist');
+
+      const prevAdvisor = advisorSel.value;
+      const prevModel = modelSel.value;
+
+      // Contar operaciones por asesor conservando el orden natural
+      const advisorMap = new Map();
+      const modelMap = new Map();
+
+      appState.operations.forEach(op => {
+        advisorMap.set(op.asesor, (advisorMap.get(op.asesor) || 0) + 1);
+        const m = extractModel(op.unidad);
+        modelMap.set(m, (modelMap.get(m) || 0) + 1);
+      });
+
+      advisorSel.innerHTML = `<option value="">Todos los asesores (${advisorMap.size})</option>` +
+        Array.from(advisorMap.entries())
+          .map(([name, cnt]) => `<option value="${esc(name)}">${esc(name)} (${cnt})</option>`)
+          .join('');
+      advisorSel.value = advisorMap.has(prevAdvisor) ? prevAdvisor : '';
+
+      const sortedModels = Array.from(modelMap.entries()).sort((a, b) => b[1] - a[1]);
+      modelSel.innerHTML = `<option value="">Todos los modelos</option>` +
+        sortedModels
+          .map(([m, cnt]) => `<option value="${esc(m)}">${esc(m)} (${cnt})</option>`)
+          .join('');
+      modelSel.value = modelMap.has(prevModel) ? prevModel : '';
+
+      // Datalist para el formulario de nueva operación
+      const allAdvisors = new Set([...advisorMap.keys(), ...SEED_OPERATIONS_RAW.map(r => r[0])]);
+      datalist.innerHTML = Array.from(allAdvisors).map(a => `<option value="${esc(a)}"></option>`).join('');
+    }
+
+    function handleFilterChange() {
+      const searchVal = document.getElementById('filter-search').value;
+      document.getElementById('btn-clear-search').classList.toggle('hidden', !searchVal);
+      renderPipeline();
+      updateClearFiltersButton();
+    }
+
+    function handleBlockerSelectChange() {
+      const val = document.getElementById('filter-blocker').value;
+      const kpiKeys = ['', 'dinero', 'linea', 'credito', 'sin_respuesta', 'facturar'];
+      uiState.activeKpi = kpiKeys.includes(val) ? val : '';
+      renderKpis();
+      renderPipeline();
+      updateClearFiltersButton();
+    }
+
+    function clearSearchInput() {
+      document.getElementById('filter-search').value = '';
+      handleFilterChange();
+    }
+
+    function quickFilterAdvisor(advisorName) {
+      const sel = document.getElementById('filter-advisor');
+      sel.value = (sel.value === advisorName) ? '' : advisorName;
+      handleFilterChange();
+      document.getElementById('pipeline-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function clearAllFilters() {
+      uiState.activeKpi = '';
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-advisor').value = '';
+      document.getElementById('filter-blocker').value = '';
+      document.getElementById('filter-model').value = '';
+      document.getElementById('btn-clear-search').classList.add('hidden');
+      renderKpis();
+      renderPipeline();
+      updateClearFiltersButton();
+    }
+
+    function updateClearFiltersButton() {
+      const hasAny =
+        Boolean(uiState.activeKpi) ||
+        Boolean(document.getElementById('filter-search').value.trim()) ||
+        Boolean(document.getElementById('filter-advisor').value) ||
+        Boolean(document.getElementById('filter-blocker').value) ||
+        Boolean(document.getElementById('filter-model').value);
+
+      document.getElementById('btn-clear-all-filters').classList.toggle('hidden', !hasAny);
+    }
+
+    function setPipelineView(mode) {
+      uiState.pipelineView = mode;
+      renderPipeline();
+    }
+
+    /**
+     * Aplica todos los filtros activos sobre el pipeline.
+     */
+    function getFilteredOperations() {
+      const q = norm(document.getElementById('filter-search').value.trim());
+      const advisor = document.getElementById('filter-advisor').value;
+      const blocker = document.getElementById('filter-blocker').value || uiState.activeKpi;
+      const model = document.getElementById('filter-model').value;
+
+      return appState.operations.filter(op => {
+        if (advisor && op.asesor !== advisor) return false;
+        if (model && extractModel(op.unidad) !== model) return false;
+        if (blocker) {
+          const cats = getOpCategories(op);
+          if (!cats.has(blocker)) return false;
+        }
+        if (q) {
+          const haystack = norm(`${op.asesor} ${op.unidad} ${op.estatus} ${op.comentario} ${op.siguientePaso} ${op.plazo} ${op.fuente}`);
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    /**
+     * Renderiza la vista principal del pipeline (Por Asesor o Lista).
+     */
+    function renderPipeline() {
+      const container = document.getElementById('pipeline-container');
+      const countEl = document.getElementById('pipeline-results-count');
+      const btnAdv = document.getElementById('view-btn-advisors');
+      const btnList = document.getElementById('view-btn-list');
+
+      // Estilo de botones de vista
+      btnAdv.className = uiState.pipelineView === 'advisors'
+        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-elevated text-zinc-100 border border-zinc-700 transition'
+        : 'px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+      btnList.className = uiState.pipelineView === 'list'
+        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-elevated text-zinc-100 border border-zinc-700 transition'
+        : 'px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+
+      const filtered = getFilteredOperations();
+      const total = appState.operations.length;
+      countEl.textContent = filtered.length === total
+        ? `${total} operaciones`
+        : `${filtered.length} de ${total} operaciones`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-surface border border-line rounded-2xl p-10 text-center space-y-3">
+            <p class="text-sm font-medium text-zinc-300">No hay operaciones que coincidan con estos filtros.</p>
+            <p class="text-xs text-zinc-500">Prueba quitando algún filtro o agregando una nueva operación.</p>
+            <button type="button" onclick="clearAllFilters()"
+              class="px-3.5 py-2 rounded-xl bg-elevated hover:bg-zinc-700 border border-line text-xs font-medium text-zinc-200 transition">
+              Mostrar todas las operaciones
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (uiState.pipelineView === 'list') {
+        renderPipelineListView(container, filtered);
+      } else {
+        renderPipelineAdvisorView(container, filtered);
+      }
+    }
+
+    /**
+     * Renderiza el pipeline agrupado por los 13 asesores.
+     */
+    function renderPipelineAdvisorView(container, ops) {
+      // Agrupar preservando orden
+      const groups = new Map();
+      ops.forEach(op => {
+        if (!groups.has(op.asesor)) groups.set(op.asesor, []);
+        groups.get(op.asesor).push(op);
+      });
+
+      // Verificar modelos libres en inventario para mostrar pista útil si coincide
+      const freeInventoryModels = new Set(
+        appState.inventory
+          .filter(u => u.estatus === 'Libre')
+          .map(u => extractModel(u.modelo))
+      );
+
+      container.innerHTML = Array.from(groups.entries()).map(([advisor, list]) => {
+        const isCollapsed = Boolean(uiState.collapsedAdvisors[advisor]);
+        // Mini contadores rápidos por asesor
+        let readyCnt = 0, moneyCnt = 0, lineCnt = 0, noRespCnt = 0;
+        list.forEach(op => {
+          const c = getOpCategories(op);
+          if (c.has('facturar')) readyCnt++;
+          if (c.has('dinero')) moneyCnt++;
+          if (c.has('linea')) lineCnt++;
+          if (c.has('sin_respuesta')) noRespCnt++;
+        });
+
+        const initials = advisor.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+        return `
+          <div class="bg-surface border border-line rounded-2xl overflow-hidden">
+            <!-- Cabecera del Asesor -->
+            <button type="button" onclick="toggleAdvisorGroup('${esc(advisor)}')"
+              class="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-elevated/60 transition text-left">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-elevated border border-line flex items-center justify-center text-xs font-semibold text-amber-400 shrink-0">
+                  ${esc(initials)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-zinc-100 truncate">${esc(advisor)}</h3>
+                    <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-zinc-800 text-zinc-300 tabular-nums">
+                      ${list.length} ${list.length === 1 ? 'unidad' : 'unidades'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${readyCnt ? `<span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">${readyCnt} facturar</span>` : ''}
+                ${lineCnt ? `<span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/25">${lineCnt} línea</span>` : ''}
+                ${moneyCnt ? `<span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/25">${moneyCnt} dinero</span>` : ''}
+                ${noRespCnt ? `<span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/25">${noRespCnt} sin resp.</span>` : ''}
+                <svg class="w-4 h-4 text-zinc-500 ml-1 transition-transform ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            </button>
+
+            <!-- Tarjetas de operaciones del Asesor -->
+            <div class="${isCollapsed ? 'hidden' : ''} border-t border-line divide-y divide-line/70">
+              ${list.map(op => renderOperationRow(op, false, freeInventoryModels)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Renderiza el pipeline en lista plana compacta (ideal al filtrar por un KPI específico).
+     */
+    function renderPipelineListView(container, ops) {
+      const freeInventoryModels = new Set(
+        appState.inventory
+          .filter(u => u.estatus === 'Libre')
+          .map(u => extractModel(u.modelo))
+      );
+
+      // Ordenar por prioridad en vista de lista
+      const sorted = [...ops].sort((a, b) => getPriorityMeta(b).score - getPriorityMeta(a).score);
+
+      container.innerHTML = `
+        <div class="bg-surface border border-line rounded-2xl overflow-hidden divide-y divide-line/70">
+          ${sorted.map(op => renderOperationRow(op, true, freeInventoryModels)).join('')}
+        </div>
+      `;
+    }
+
+    /**
+     * Fila/tarjeta individual de una operación (usada en vista por asesor y vista lista).
+     */
+    function renderOperationRow(op, showAdvisor, freeInventoryModels) {
+      const statusBadge = getStatusBadgeStyle(op);
+      const model = extractModel(op.unidad);
+      const hasFreeMatch = freeInventoryModels.has(model) && model !== 'Sin modelo / Otro';
+      const hasDeadline = op.plazo && op.plazo.trim() !== '' && op.plazo.trim() !== '—';
+      const isUrgentDeadline = hasDeadline && /(hoy|manana|miercoles|3 diciembre|5 diciembre|esta semana)/i.test(norm(op.plazo));
+      const nextStepText = (op.siguientePaso && op.siguientePaso.trim() !== '—') ? op.siguientePaso : 'Sin siguiente paso definido';
+
+      return `
+        <article class="p-3.5 sm:px-4 sm:py-3.5 hover:bg-elevated/40 transition flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+          <div class="min-w-0 flex-1 space-y-2">
+            <!-- Línea 1: Unidad + Badge de estatus + Plazo -->
+            <div class="flex flex-wrap items-center gap-2">
+              ${showAdvisor ? `<span class="text-xs font-semibold text-amber-400">${esc(op.asesor)}</span><span class="text-zinc-600">·</span>` : ''}
+              <h4 class="text-sm font-semibold text-zinc-100 leading-snug">${esc(op.unidad)}</h4>
+              <span class="px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${statusBadge}">
+                ${esc(op.estatus)}
+              </span>
+              ${hasDeadline ? `
+                <span class="px-2 py-0.5 text-[11px] font-medium rounded-md border ${isUrgentDeadline ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' : 'bg-zinc-800/80 text-zinc-300 border-zinc-700'}">
+                  Plazo: ${esc(op.plazo)}
+                </span>
+              ` : `
+                <span class="text-[11px] text-zinc-600">Plazo: —</span>
+              `}
+              ${hasFreeMatch ? `
+                <button type="button" onclick="switchTab('inventario')"
+                  class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 transition"
+                  title="Hay al menos una unidad libre de este modelo en Inventarios">
+                  ✓ Hay ${esc(model)} libre en Inv.
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- Línea 2: Qué falta / Siguiente paso destacado -->
+            <div class="text-xs text-zinc-200 bg-canvas/70 border border-line/80 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-baseline gap-1">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-400/90 shrink-0">Qué falta:</span>
+              <span class="leading-relaxed">${esc(nextStepText)}</span>
+            </div>
+
+            <!-- Línea 3: Comentario textual completo + Fuente -->
+            <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs text-zinc-400">
+              <p class="leading-relaxed"><span class="text-zinc-500">Comentario:</span> ${esc(op.comentario)}</p>
+              <span class="text-[10px] text-zinc-500 font-medium shrink-0">Fuente: ${esc(op.fuente || '—')}</span>
+            </div>
+          </div>
+
+          <!-- Acciones rápidas en 1 clic -->
+          <div class="flex items-center gap-1.5 shrink-0 pt-1 lg:pt-0">
+            <button type="button" onclick="openOpModal('${op.id}')"
+              class="flex-1 lg:flex-initial px-3 py-1.5 rounded-xl bg-elevated hover:bg-zinc-700 border border-line text-xs font-medium text-zinc-200 transition">
+              Editar
+            </button>
+            <button type="button" onclick="openCloseOpModal('${op.id}')"
+              class="flex-1 lg:flex-initial px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-medium text-emerald-300 transition">
+              Facturada / Entregada
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function toggleAdvisorGroup(advisor) {
+      uiState.collapsedAdvisors[advisor] = !uiState.collapsedAdvisors[advisor];
+      renderPipeline();
+    }
+
+    /* =====================================================================
+       9. CRUD DE OPERACIONES Y CIERRE A HISTORIAL
+       ===================================================================== */
+
+    function openOpModal(opId = null) {
+      const title = document.getElementById('modal-op-title');
+      const delBtn = document.getElementById('btn-delete-op');
+      const form = document.getElementById('form-op');
+      form.reset();
+
+      if (opId) {
+        const op = appState.operations.find(o => o.id === opId);
+        if (!op) return;
+        title.textContent = 'Editar operación';
+        document.getElementById('op-id').value = op.id;
+        document.getElementById('op-asesor').value = op.asesor;
+        document.getElementById('op-unidad').value = op.unidad;
+        document.getElementById('op-estatus').value = op.estatus;
+        document.getElementById('op-comentario').value = op.comentario;
+        document.getElementById('op-siguiente').value = op.siguientePaso;
+        document.getElementById('op-plazo').value = op.plazo;
+        document.getElementById('op-fuente').value = op.fuente;
+        delBtn.classList.remove('hidden');
+      } else {
+        title.textContent = 'Nueva operación en curso';
+        document.getElementById('op-id').value = '';
+        document.getElementById('op-plazo').value = '—';
+        document.getElementById('op-fuente').value = 'Gerencia';
+        delBtn.classList.add('hidden');
+      }
+
+      openModal('modal-op');
+    }
+
+    function saveOperationForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('op-id').value.trim();
+      const asesor = document.getElementById('op-asesor').value.trim();
+      const unidad = document.getElementById('op-unidad').value.trim();
+      const estatus = document.getElementById('op-estatus').value.trim();
+      const siguientePaso = document.getElementById('op-siguiente').value.trim() || '—';
+      const comentarioInput = document.getElementById('op-comentario').value.trim();
+      const comentario = comentarioInput || `${estatus}. ${siguientePaso}`;
+      const plazo = document.getElementById('op-plazo').value.trim() || '—';
+      const fuente = document.getElementById('op-fuente').value.trim() || 'Gerencia';
+
+      if (!asesor || !unidad || !estatus) return;
+
+      if (id) {
+        const idx = appState.operations.findIndex(o => o.id === id);
+        if (idx !== -1) {
+          appState.operations[idx] = {
+            ...appState.operations[idx],
+            asesor,
+            unidad,
+            estatus,
+            comentario,
+            siguientePaso,
+            plazo,
+            fuente
+          };
+          showToast('Operación actualizada y guardada.');
+        }
+      } else {
+        appState.operations.unshift({
+          id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          asesor,
+          unidad,
+          estatus,
+          comentario,
+          siguientePaso,
+          plazo,
+          fuente
+        });
+        showToast('Nueva operación agregada al pipeline.');
+      }
+
+      persistState(true);
+      closeModal('modal-op');
+      renderAll();
+    }
+
+    function confirmDeleteOperation() {
+      const id = document.getElementById('op-id').value;
+      const op = appState.operations.find(o => o.id === id);
+      if (!op) return;
+
+      closeModal('modal-op');
+      openConfirmModal(
+        'Eliminar operación',
+        `¿Seguro que deseas eliminar "${op.unidad}" de ${op.asesor}? Si se vendió, es mejor marcarla como Facturada/Entregada para conservarla en Historial.`,
+        () => {
+          appState.operations = appState.operations.filter(o => o.id !== id);
+          persistState(true);
+          renderAll();
+          showToast('Operación eliminada del pipeline.');
+        }
+      );
+    }
+
+    function openCloseOpModal(opId) {
+      const op = appState.operations.find(o => o.id === opId);
+      if (!op) return;
+
+      document.getElementById('close-op-id').value = op.id;
+      document.getElementById('close-op-advisor').textContent = op.asesor;
+      document.getElementById('close-op-unit').textContent = op.unidad;
+      document.getElementById('close-op-note').value = '';
+      openModal('modal-close-op');
+    }
+
+    function submitCloseOperation(e) {
+      e.preventDefault();
+      const id = document.getElementById('close-op-id').value;
+      const closeType = document.querySelector('input[name="close-type"]:checked').value;
+      const closeNote = document.getElementById('close-op-note').value.trim();
+
+      const idx = appState.operations.findIndex(o => o.id === id);
+      if (idx === -1) return;
+
+      const [closedOp] = appState.operations.splice(idx, 1);
+      appState.history.unshift({
+        ...closedOp,
+        closedType: closeType,
+        closedNote: closeNote,
+        closedAt: new Date().toISOString()
+      });
+
+      persistState(true);
+      closeModal('modal-close-op');
+      renderAll();
+      showToast(`Marcada como ${closeType} y movida a Historial.`);
+    }
+
+    /* =====================================================================
+       10. SECCIÓN INVENTARIOS (Empieza vacía + Agregar + Pegar Texto/CSV)
+       ===================================================================== */
+
+    function renderInventory() {
+      const kpiGrid = document.getElementById('inv-kpi-grid');
+      const toolbar = document.getElementById('inv-toolbar');
+      const container = document.getElementById('inv-container');
+      const countEl = document.getElementById('inv-results-count');
+
+      const items = appState.inventory;
+      const counts = {
+        total: items.length,
+        Libre: items.filter(i => i.estatus === 'Libre').length,
+        Asignada: items.filter(i => i.estatus === 'Asignada').length,
+        Apartada: items.filter(i => i.estatus === 'Apartada').length,
+        Vendida: items.filter(i => i.estatus === 'Vendida').length
+      };
+
+      const invKpis = [
+        { key: '', label: 'Total unidades', val: counts.total, color: 'text-zinc-100', activeRing: 'border-zinc-400 bg-zinc-800/70' },
+        { key: 'Libre', label: 'Libres', val: counts.Libre, color: 'text-emerald-400', activeRing: 'border-emerald-500/70 bg-emerald-500/10' },
+        { key: 'Asignada', label: 'Asignadas', val: counts.Asignada, color: 'text-sky-400', activeRing: 'border-sky-500/70 bg-sky-500/10' },
+        { key: 'Apartada', label: 'Apartadas', val: counts.Apartada, color: 'text-amber-400', activeRing: 'border-amber-500/70 bg-amber-500/10' },
+        { key: 'Vendida', label: 'Vendidas', val: counts.Vendida, color: 'text-zinc-400', activeRing: 'border-zinc-500/70 bg-zinc-700/30' }
+      ];
+
+      kpiGrid.innerHTML = invKpis.map(k => {
+        const active = uiState.invStatusKpi === k.key;
+        return `
+          <button type="button" onclick="toggleInvKpi('${k.key}')"
+            class="text-left p-3 rounded-2xl border transition ${active ? k.activeRing : 'border-line bg-surface hover:bg-elevated'}">
+            <div class="text-[11px] font-medium text-zinc-400">${k.label}</div>
+            <div class="text-xl font-bold tabular-nums mt-1 ${k.color}">${k.val}</div>
+          </button>
+        `;
+      }).join('');
+
+      if (items.length === 0) {
+        toolbar.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-surface border border-dashed border-zinc-700 rounded-2xl p-10 text-center space-y-4">
+            <div class="w-11 h-11 rounded-2xl bg-elevated border border-line mx-auto flex items-center justify-center text-zinc-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <h3 class="text-sm font-semibold text-zinc-200">El inventario está vacío</h3>
+              <p class="text-xs text-zinc-500 max-w-md mx-auto">
+                Agrega unidades una por una o pega directamente tu lista desde Excel / CSV para ver disponibilidad al instante y cruzarla con el pipeline.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onclick="openInventoryModal()"
+                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition">
+                + Agregar primera unidad
+              </button>
+              <button type="button" onclick="openInventoryImportModal()"
+                class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-700 border border-line text-zinc-200 font-medium text-xs transition">
+                Pegar lista o CSV
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      toolbar.classList.remove('hidden');
+
+      const q = norm(document.getElementById('inv-search').value.trim());
+      const statusFilter = document.getElementById('inv-filter-status').value || uiState.invStatusKpi;
+
+      const filtered = items.filter(u => {
+        if (statusFilter && u.estatus !== statusFilter) return false;
+        if (q) {
+          const hay = norm(`${u.modelo} ${u.paquete} ${u.color} ${u.numero} ${u.estatus} ${u.nota || ''}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      countEl.textContent = `${filtered.length} de ${items.length} unidades`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-surface border border-line rounded-2xl p-8 text-center text-xs text-zinc-500">
+            Sin unidades que coincidan con la búsqueda.
+          </div>
+        `;
+        return;
+      }
+
+      const statusBadgeMap = {
+        Libre: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        Asignada: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        Apartada: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        Vendida: 'bg-zinc-800 text-zinc-400 border-zinc-700'
+      };
+
+      container.innerHTML = `
+        <div class="bg-surface border border-line rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-line text-[11px] uppercase tracking-wider text-zinc-500 bg-canvas/50">
+                  <th class="px-4 py-3 font-medium">N.º Inv</th>
+                  <th class="px-4 py-3 font-medium">Modelo</th>
+                  <th class="px-4 py-3 font-medium">Paquete</th>
+                  <th class="px-4 py-3 font-medium">Color</th>
+                  <th class="px-4 py-3 font-medium">Estatus (cambio rápido)</th>
+                  <th class="px-4 py-3 font-medium">Nota / Asesor</th>
+                  <th class="px-4 py-3 font-medium text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line/70 text-xs">
+                ${filtered.map(u => `
+                  <tr class="hover:bg-elevated/40 transition">
+                    <td class="px-4 py-3 font-mono text-zinc-300 font-medium whitespace-nowrap">${esc(u.numero)}</td>
+                    <td class="px-4 py-3 font-semibold text-zinc-100 whitespace-nowrap">${esc(u.modelo)}</td>
+                    <td class="px-4 py-3 text-zinc-300 whitespace-nowrap">${esc(u.paquete || '—')}</td>
+                    <td class="px-4 py-3 text-zinc-300 whitespace-nowrap">${esc(u.color)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <select onchange="quickChangeInvStatus('${u.id}', this.value)"
+                        class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold focus:outline-none cursor-pointer ${statusBadgeMap[u.estatus] || statusBadgeMap.Libre} bg-canvas">
+                        <option value="Libre" ${u.estatus === 'Libre' ? 'selected' : ''}>Libre</option>
+                        <option value="Asignada" ${u.estatus === 'Asignada' ? 'selected' : ''}>Asignada</option>
+                        <option value="Apartada" ${u.estatus === 'Apartada' ? 'selected' : ''}>Apartada</option>
+                        <option value="Vendida" ${u.estatus === 'Vendida' ? 'selected' : ''}>Vendida</option>
+                      </select>
+                    </td>
+                    <td class="px-4 py-3 text-zinc-400 max-w-[200px] truncate">${esc(u.nota || '—')}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      <button type="button" onclick="openInventoryModal('${u.id}')"
+                        class="px-2.5 py-1 rounded-lg bg-elevated hover:bg-zinc-700 text-zinc-200 text-[11px] font-medium transition">
+                        Editar
+                      </button>
+                      <button type="button" onclick="deleteInventoryUnit('${u.id}')"
+                        class="px-2 py-1 rounded-lg hover:bg-rose-500/15 text-zinc-500 hover:text-rose-400 text-[11px] transition">
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleInvKpi(key) {
+      uiState.invStatusKpi = (uiState.invStatusKpi === key && key !== '') ? '' : key;
+      const sel = document.getElementById('inv-filter-status');
+      if (sel) sel.value = uiState.invStatusKpi;
+      renderInventory();
+    }
+
+    function openInventoryModal(invId = null) {
+      const title = document.getElementById('modal-inv-title');
+      document.getElementById('inv-id').value = '';
+      document.getElementById('inv-modelo').value = '';
+      document.getElementById('inv-paquete').value = '';
+      document.getElementById('inv-color').value = '';
+      document.getElementById('inv-numero').value = '';
+      document.getElementById('inv-estatus').value = 'Libre';
+      document.getElementById('inv-nota').value = '';
+
+      if (invId) {
+        const u = appState.inventory.find(i => i.id === invId);
+        if (!u) return;
+        title.textContent = 'Editar unidad de Inventario';
+        document.getElementById('inv-id').value = u.id;
+        document.getElementById('inv-modelo').value = u.modelo;
+        document.getElementById('inv-paquete').value = u.paquete;
+        document.getElementById('inv-color').value = u.color;
+        document.getElementById('inv-numero').value = u.numero;
+        document.getElementById('inv-estatus').value = u.estatus;
+        document.getElementById('inv-nota').value = u.nota || '';
+      } else {
+        title.textContent = 'Agregar unidad a Inventario';
+      }
+
+      openModal('modal-inv');
+    }
+
+    function saveInventoryForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('inv-id').value.trim();
+      const modelo = document.getElementById('inv-modelo').value.trim();
+      const paquete = document.getElementById('inv-paquete').value.trim() || '—';
+      const color = document.getElementById('inv-color').value.trim();
+      const numero = document.getElementById('inv-numero').value.trim();
+      const estatus = document.getElementById('inv-estatus').value;
+      const nota = document.getElementById('inv-nota').value.trim();
+
+      if (!modelo || !color || !numero) return;
+
+      if (id) {
+        const idx = appState.inventory.findIndex(i => i.id === id);
+        if (idx !== -1) {
+          appState.inventory[idx] = { ...appState.inventory[idx], modelo, paquete, color, numero, estatus, nota };
+          showToast('Unidad actualizada en inventario.');
+        }
+      } else {
+        appState.inventory.unshift({
+          id: 'inv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          modelo,
+          paquete,
+          color,
+          numero,
+          estatus,
+          nota
+        });
+        showToast('Unidad agregada al inventario.');
+      }
+
+      persistState(true);
+      closeModal('modal-inv');
+      renderAll();
+    }
+
+    function quickChangeInvStatus(invId, newStatus) {
+      const unit = appState.inventory.find(i => i.id === invId);
+      if (!unit) return;
+      unit.estatus = newStatus;
+      persistState(true);
+      renderAll();
+      showToast(`${unit.modelo} (${unit.numero}) → ${newStatus}`);
+    }
+
+    function deleteInventoryUnit(invId) {
+      const unit = appState.inventory.find(i => i.id === invId);
+      if (!unit) return;
+      openConfirmModal(
+        'Eliminar unidad del inventario',
+        `¿Deseas quitar ${unit.modelo} ${unit.color} (${unit.numero}) del inventario?`,
+        () => {
+          appState.inventory = appState.inventory.filter(i => i.id !== invId);
+          persistState(true);
+          renderAll();
+          showToast('Unidad eliminada del inventario.');
+        }
+      );
+    }
+
+    /* --- Importador de Inventario por Texto / CSV --- */
+
+    function openInventoryImportModal() {
+      document.getElementById('inv-import-text').value = '';
+      document.getElementById('inv-import-preview').classList.add('hidden');
+      document.getElementById('btn-confirm-inv-import').disabled = true;
+      uiState.pendingImportRows = [];
+      openModal('modal-inv-import');
+    }
+
+    /**
+     * Normaliza el estatus importado a uno de los 4 permitidos.
+     */
+    function normalizeInvStatus(raw) {
+      const s = norm(raw);
+      if (s.includes('asign')) return 'Asignada';
+      if (s.includes('apart')) return 'Apartada';
+      if (s.includes('vend') || s.includes('factur')) return 'Vendida';
+      return 'Libre';
+    }
+
+    /**
+     * Parsea texto pegado (CSV, punto y coma, pipe o tabuladores de Excel) con vista previa.
+     */
+    function previewInventoryImport() {
+      const text = document.getElementById('inv-import-text').value;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      lines.forEach((line, idx) => {
+        // Detectar delimitador: tabulador > punto y coma > pipe > coma
+        let delimiter = ',';
+        if (line.includes('\t')) delimiter = '\t';
+        else if (line.includes(';')) delimiter = ';';
+        else if (line.includes('|')) delimiter = '|';
+
+        const cols = line.split(delimiter).map(c => c.trim().replace(/^["']|["']$/g, ''));
+
+        // Omitir fila de encabezado si la primera fila contiene palabras como 'modelo' o 'inventario'
+        if (idx === 0 && /(modelo|unidad)/i.test(cols[0]) && cols.length >= 2) {
+          return;
+        }
+
+        if (cols.length >= 1 && cols[0]) {
+          parsed.push({
+            modelo: cols[0] || 'Sin modelo',
+            paquete: cols[1] || '—',
+            color: cols[2] || 'Sin color',
+            numero: cols[3] || `SIN-NUM-${idx + 1}`,
+            estatus: normalizeInvStatus(cols[4] || 'Libre'),
+            nota: cols[5] || ''
+          });
+        }
+      });
+
+      uiState.pendingImportRows = parsed;
+
+      const previewBox = document.getElementById('inv-import-preview');
+      const countEl = document.getElementById('inv-import-preview-count');
+      const tbody = document.getElementById('inv-import-preview-body');
+      const btn = document.getElementById('btn-confirm-inv-import');
+
+      if (parsed.length === 0) {
+        previewBox.classList.add('hidden');
+        btn.disabled = true;
+        return;
+      }
+
+      previewBox.classList.remove('hidden');
+      btn.disabled = false;
+      countEl.textContent = `${parsed.length} ${parsed.length === 1 ? 'unidad detectada' : 'unidades detectadas'}`;
+      tbody.innerHTML = parsed.slice(0, 50).map(r => `
+        <tr>
+          <td class="px-2.5 py-1.5 font-medium text-zinc-200">${esc(r.modelo)}</td>
+          <td class="px-2.5 py-1.5">${esc(r.paquete)}</td>
+          <td class="px-2.5 py-1.5">${esc(r.color)}</td>
+          <td class="px-2.5 py-1.5 font-mono">${esc(r.numero)}</td>
+          <td class="px-2.5 py-1.5">${esc(r.estatus)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function confirmInventoryImport() {
+      if (!uiState.pendingImportRows.length) return;
+
+      const now = Date.now();
+      const newUnits = uiState.pendingImportRows.map((r, i) => ({
+        id: `inv-${now}-${i}`,
+        ...r
+      }));
+
+      appState.inventory = [...newUnits, ...appState.inventory];
+      persistState(true);
+      closeModal('modal-inv-import');
+      renderAll();
+      showToast(`${newUnits.length} unidades importadas al inventario.`);
+    }
+
+    /* =====================================================================
+       11. SECCIÓN HISTORIAL (Facturadas y Entregadas)
+       ===================================================================== */
+
+    function renderHistory() {
+      const pillsEl = document.getElementById('history-summary-pills');
+      const toolbar = document.getElementById('history-toolbar');
+      const container = document.getElementById('history-container');
+
+      const items = appState.history;
+      const facturadas = items.filter(i => i.closedType === 'Facturada').length;
+      const entregadas = items.filter(i => i.closedType === 'Entregada').length;
+
+      pillsEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-medium tabular-nums">
+          ${facturadas} Facturadas
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/25 font-medium tabular-nums">
+          ${entregadas} Entregadas
+        </span>
+      `;
+
+      if (items.length === 0) {
+        toolbar.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-surface border border-dashed border-zinc-700 rounded-2xl p-10 text-center space-y-2">
+            <h3 class="text-sm font-semibold text-zinc-200">Aún no hay operaciones cerradas</h3>
+            <p class="text-xs text-zinc-500 max-w-md mx-auto">
+              Cuando marques una operación del pipeline como <strong class="text-zinc-300">Facturada</strong> o <strong class="text-zinc-300">Entregada</strong>, saldrá del tablero activo y quedará registrada aquí automáticamente.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      toolbar.classList.remove('hidden');
+
+      const q = norm(document.getElementById('history-search').value.trim());
+      const typeFilter = document.getElementById('history-filter-type').value;
+
+      const filtered = items.filter(op => {
+        if (typeFilter && op.closedType !== typeFilter) return false;
+        if (q) {
+          const hay = norm(`${op.asesor} ${op.unidad} ${op.estatus} ${op.comentario} ${op.closedNote || ''}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-surface border border-line rounded-2xl p-8 text-center text-xs text-zinc-500">
+            No se encontraron cierres con ese filtro.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="bg-surface border border-line rounded-2xl overflow-hidden divide-y divide-line/70">
+          ${filtered.map(op => {
+            const isEntregada = op.closedType === 'Entregada';
+            const dateStr = op.closedAt
+              ? new Date(op.closedAt).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+              : '—';
+
+            return `
+              <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-elevated/40 transition">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${isEntregada ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'}">
+                      ${esc(op.closedType)}
+                    </span>
+                    <span class="text-xs font-semibold text-amber-400">${esc(op.asesor)}</span>
+                    <span class="text-zinc-600">·</span>
+                    <span class="text-sm font-semibold text-zinc-100">${esc(op.unidad)}</span>
+                    <span class="text-[11px] text-zinc-500 sm:ml-auto">${esc(dateStr)}</span>
+                  </div>
+                  ${op.closedNote ? `<p class="text-xs text-zinc-300"><span class="text-zinc-500">Nota de cierre:</span> ${esc(op.closedNote)}</p>` : ''}
+                  <p class="text-xs text-zinc-500 truncate">${esc(op.comentario)}</p>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${!isEntregada ? `
+                    <button type="button" onclick="markHistoryDelivered('${op.id}')"
+                      class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-[11px] font-medium text-sky-300 transition">
+                      Marcar Entregada
+                    </button>
+                  ` : ''}
+                  <button type="button" onclick="restoreFromHistory('${op.id}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-elevated hover:bg-zinc-700 border border-line text-[11px] font-medium text-zinc-300 transition">
+                    Devolver al pipeline
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function markHistoryDelivered(id) {
+      const item = appState.history.find(h => h.id === id);
+      if (!item) return;
+      item.closedType = 'Entregada';
+      item.closedAt = new Date().toISOString();
+      persistState(true);
+      renderAll();
+      showToast('Operación actualizada a Entregada.');
+    }
+
+    function restoreFromHistory(id) {
+      const idx = appState.history.findIndex(h => h.id === id);
+      if (idx === -1) return;
+      const [item] = appState.history.splice(idx, 1);
+      const { closedType, closedNote, closedAt, ...restored } = item;
+      appState.operations.unshift(restored);
+      persistState(true);
+      renderAll();
+      showToast('Operación devuelta al pipeline activo.');
+    }
+
+    /* =====================================================================
+       12. EXPORTAR / IMPORTAR RESPALDO JSON Y RESTAURAR SEMILLA
+       ===================================================================== */
+
+    function exportBackup() {
+      try {
+        const payload = {
+          app: 'Seguimiento Pro — Chevrolet',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          operations: appState.operations,
+          history: appState.history,
+          inventory: appState.inventory
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `seguimiento-pro-respaldo-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Respaldo JSON descargado correctamente.');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al exportar el respaldo JSON.', 'error');
+      }
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('backup-file-input');
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+
+          // Soporta tanto respaldo completo { operations, history, inventory } como un data.json crudo de filas
+          if (Array.isArray(parsed) && parsed.length > 0 && Array.isArray(parsed[0])) {
+            const importedOps = parsed.map((row, idx) => ({
+              id: 'op-imp-' + Date.now() + '-' + idx,
+              asesor: String(row[0] || 'Sin asesor'),
+              unidad: String(row[1] || '—'),
+              estatus: String(row[2] || 'En curso'),
+              comentario: String(row[3] || '—'),
+              siguientePaso: String(row[4] || '—'),
+              plazo: String(row[5] || '—'),
+              fuente: String(row[6] || 'Importado')
+            }));
+            appState.operations = importedOps;
+          } else if (parsed && Array.isArray(parsed.operations)) {
+            appState.operations = parsed.operations;
+            appState.history = Array.isArray(parsed.history) ? parsed.history : [];
+            appState.inventory = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+          } else {
+            throw new Error('Formato de archivo JSON no reconocido.');
+          }
+
+          persistState(true);
+          clearAllFilters();
+          renderAll();
+          showToast(`Respaldo importado (${appState.operations.length} en curso, ${appState.inventory.length} inventario, ${appState.history.length} historial).`);
+        } catch (err) {
+          console.error(err);
+          showToast('Archivo JSON inválido. Verifica el respaldo e intenta de nuevo.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetModal() {
+      openConfirmModal(
+        'Restaurar 60 operaciones iniciales',
+        'Esto reemplazará el pipeline actual por las 60 operaciones originales de data.json y vaciará Historial e Inventario. Recomendamos exportar un respaldo JSON antes si hiciste cambios.',
+        () => {
+          appState = {
+            operations: buildSeedOperations(),
+            history: [],
+            inventory: [],
+            lastSavedAt: new Date().toISOString()
+          };
+          persistState(true);
+          clearAllFilters();
+          renderAll();
+          showToast('Datos restaurados a las 60 operaciones iniciales.');
+        }
+      );
+    }
+
+    /* =====================================================================
+       13. UTILIDADES DE MODALES, TOASTS Y ATAJOS DE TECLADO
+       ===================================================================== */
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = () => {
+        closeModal('modal-confirm');
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+      };
+      openModal('modal-confirm');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+        : 'bg-zinc-900/95 border-zinc-700 text-zinc-100';
+
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-200 ${tone}`;
+      toast.innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
+        <span>${esc(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 200);
+      }, 3000);
+    }
+
+    // Atajos de teclado: "/" enfoca buscador, "Escape" cierra modales
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['modal-op', 'modal-close-op', 'modal-inv', 'modal-inv-import', 'modal-confirm'].forEach(closeModal);
+      } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        if (uiState.activeTab === 'pipeline') {
+          e.preventDefault();
+          document.getElementById('filter-search').focus();
+        }
+      }
+    });
+
+    // Cerrar modal al hacer clic en el fondo oscuro
+    ['modal-op', 'modal-close-op', 'modal-inv', 'modal-inv-import', 'modal-confirm'].forEach(id => {
+      const modal = document.getElementById(id);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(id);
+        });
+      }
+    });
+
+    /* =====================================================================
+       14. ARRANQUE DE LA APLICACIÓN
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
