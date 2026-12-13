@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>una cita. ♥</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --burgundy:#a4133c; --burgundy-dark:#8a0e33; --cream:#fdf8ec; --ink:#3a2a26;
+    --muted:#7a655e; --pink:#f7cbd8; --pink-soft:#fdeef3; --line:#ead9c8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:'Nunito',sans-serif; color:var(--ink);
+    background:linear-gradient(160deg,#d77e8c 0%,#e5a7ad 55%,#eec9c4 100%);
+    min-height:100vh; display:flex; justify-content:center; padding:14px 10px 30px;
+  }
+  .card{
+    background:var(--cream); width:100%; max-width:430px; border-radius:28px;
+    box-shadow:0 24px 60px rgba(90,10,40,.35); padding:26px 24px 34px; position:relative; overflow:hidden;
+  }
+  header.top{display:flex; justify-content:space-between; align-items:center;}
+  .brand{font-family:'Playfair Display',serif; font-style:italic; font-weight:800; font-size:24px;}
+  .brand .heart{color:var(--burgundy);}
+  .pill-you{border:1.5px solid #cbb9a8; border-radius:999px; padding:6px 14px; font-size:12px; letter-spacing:3px; font-weight:800; color:#6d5a52; background:#fff8;}
+  .comp{margin-top:20px; text-align:center; font-size:15px; color:#5d4a44;}
+  .comp .opts{display:inline-flex; gap:8px; margin-left:8px; vertical-align:middle;}
+  .comp button{border:1.5px solid #d8c6b4; background:#fff; border-radius:999px; padding:7px 20px; font-family:'Nunito'; font-weight:700; font-size:15px; color:#5d4a44; cursor:pointer; transition:.2s;}
+  .comp button.active{background:var(--pink); border-color:var(--pink); color:var(--burgundy-dark);}
+  .kicker{text-align:center; margin-top:26px; color:var(--burgundy); letter-spacing:4px; font-size:13px; font-weight:800;}
+  .bubble{
+    margin:16px auto 0; background:#fff; border:1.5px solid var(--line); border-radius:999px;
+    padding:9px 22px; width:fit-content; max-width:92%; text-align:center;
+    font-family:'Playfair Display',serif; font-style:italic; font-size:16.5px; position:relative; z-index:2;
+    box-shadow:0 3px 10px rgba(120,60,40,.07);
+  }
+  .bubble::after{content:''; position:absolute; left:50%; bottom:-7px; width:14px; height:14px; background:#fff; border-right:1.5px solid var(--line); border-bottom:1.5px solid var(--line); transform:translateX(-50%) rotate(45deg);}
+  .stage{display:flex; justify-content:center; margin-top:14px; position:relative;}
+  .circle{
+    width:218px; height:218px; border-radius:50%; position:relative;
+    background:radial-gradient(circle at 50% 38%, #fdeef3 0%, #f9d3de 62%, #f4bdcd 100%);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 0 0 6px #fbe4ec, 0 10px 24px rgba(164,19,60,.12);
+  }
+  .circle svg{width:196px; height:196px;}
+  .fh{position:absolute; color:#e2547a; opacity:.85; animation:float 3.2s ease-in-out infinite; font-size:17px; user-select:none;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  h1.title{font-family:'Playfair Display',serif; font-style:italic; font-weight:800; font-size:35px; line-height:1.16; text-align:center; margin:22px 4px 0;}
+  p.sub{text-align:center; color:#5d4a44; font-size:16.5px; line-height:1.45; margin:12px 8px 0;}
+  .btn{
+    display:block; width:100%; margin-top:24px; border:none; cursor:pointer;
+    background:linear-gradient(180deg,#b81542,#8f0e33); color:#fff; font-family:'Nunito'; font-weight:800; font-size:18px;
+    padding:16px; border-radius:999px; box-shadow:0 10px 22px rgba(164,19,60,.35); transition:.2s;
+  }
+  .btn:disabled{opacity:.45; cursor:not-allowed; box-shadow:none;}
+  .btn:active{transform:scale(.985);}
+  .back{display:block; margin:16px auto 0; background:none; border:none; color:#8a7468; font-family:'Nunito'; font-size:15px; font-weight:700; cursor:pointer;}
+  .nozone{position:relative; height:86px; margin-top:14px;}
+  #btnNo{
+    position:absolute; left:6px; top:6px; background:#fff; border:1.5px solid #d8c6b4; color:#5d4a44;
+    border-radius:999px; padding:9px 26px; font-family:'Nunito'; font-weight:700; font-size:15px; cursor:pointer;
+    box-shadow:0 4px 10px rgba(120,60,40,.12); transition:left .18s ease, top .18s ease;
+  }
+  .nocap{text-align:center; color:#5d4a44; font-size:15px; line-height:1.75; margin-top:2px;}
+  .nocap .esc{color:var(--burgundy); font-weight:800; display:none;}
+  .progress{margin-top:26px; text-align:center;}
+  .dots{display:flex; gap:7px; justify-content:center; align-items:center;}
+  .dots i{width:8px; height:8px; border-radius:99px; background:#e3d3c2; display:block; transition:.25s;}
+  .dots i.on{width:26px; background:var(--burgundy);}
+  .ptext{margin-top:9px; font-size:13.5px; color:#8a7468; font-weight:700;}
+  /* Calendar */
+  .cal{background:#fff; border:1.5px solid var(--line); border-radius:20px; padding:16px 14px 12px; margin-top:22px; box-shadow:0 6px 16px rgba(120,60,40,.06);}
+  .cal-head{display:flex; justify-content:space-between; align-items:center; padding:0 6px 10px;}
+  .cal-head b{font-size:17px;}
+  .cal-head button{background:none; border:none; font-size:20px; color:#8a7468; cursor:pointer; padding:2px 10px;}
+  .cal table{width:100%; border-collapse:collapse; text-align:center;}
+  .cal th{font-size:12.5px; color:#a08b7d; padding:5px 0; font-weight:800;}
+  .cal td{padding:3px 0;}
+  .cal td button{width:40px; height:40px; border-radius:12px; border:none; background:none; font-family:'Nunito'; font-size:15.5px; font-weight:700; color:var(--ink); cursor:pointer;}
+  .cal td button:hover{background:var(--pink-soft);}
+  .cal td button.sel{background:var(--burgundy); color:#fff; box-shadow:0 6px 14px rgba(164,19,60,.35);}
+  .cal td button:disabled{color:#d8c9ba; cursor:default; background:none;}
+  /* Plan grid */
+  .plans{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:22px;}
+  .plan{background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:16px 14px; cursor:pointer; position:relative; transition:.15s; text-align:left; font-family:'Nunito';}
+  .plan svg{width:26px; height:26px; stroke:var(--burgundy); fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
+  .plan b{display:block; font-size:16.5px; margin-top:9px; color:var(--ink);}
+  .plan span{font-size:13.5px; color:#8a7468;}
+  .plan.sel{background:#fbe9ee; border-color:var(--burgundy);}
+  .plan.sel::after{content:'✓'; position:absolute; top:9px; right:12px; color:var(--burgundy); font-weight:900;}
+  /* Summary */
+  .badge{display:block; width:fit-content; margin:14px auto 0; background:var(--pink-soft); border:1.5px solid var(--pink); color:var(--burgundy-dark); border-radius:999px; padding:5px 16px; font-size:13px; font-weight:800; letter-spacing:1px;}
+  .ticket{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:20px 20px 16px; margin-top:22px; transform:rotate(-1.2deg); box-shadow:0 10px 22px rgba(120,60,40,.10); position:relative;}
+  .ticket .tu{font-family:'Playfair Display',serif; font-style:italic; font-weight:800; font-size:27px;}
+  .ticket .heart{position:absolute; top:16px; right:18px; color:var(--burgundy); font-size:21px;}
+  .ticket hr{border:none; border-top:1.5px dashed #e0cdbb; margin:13px 0;}
+  .ticket label{font-size:11.5px; letter-spacing:2.5px; color:#a08b7d; font-weight:800;}
+  .ticket .val{font-size:17.5px; font-weight:800; margin:3px 0 13px;}
+  .ticket .foot{font-style:italic; color:#8a7468; font-size:14.5px; font-family:'Playfair Display',serif;}
+  .foot-note{text-align:center; margin-top:26px; color:#a08b7d; font-size:13.5px;}
+  .step{display:none;}
+  .step.on{display:block; animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+  .confetti{position:absolute; top:-10px; font-size:16px; animation:fall linear forwards; pointer-events:none; z-index:5;}
+  @keyframes fall{to{transform:translateY(105vh) rotate(300deg); opacity:.4;}}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <header class="top">
+    <div class="brand"><span class="heart">♥</span> una cita.</div>
+    <div class="pill-you">TÚ Y YO</div>
+  </header>
+
+  <div class="comp">Mi cómplice:
+    <span class="opts">
+      <button id="optMimi" class="active" onclick="setChar('mimi')">Mimí</button>
+      <button id="optMickey" onclick="setChar('mickey')">Mickey</button>
+    </span>
+  </div>
+
+  <!-- PASO 1 -->
+  <section class="step on" id="s1">
+    <div class="kicker">01 / UNA PREGUNTA DEL CORAZÓN</div>
+    <div class="bubble">Esta carta es solo para ti…</div>
+    <div class="stage"><div class="circle" data-circle></div></div>
+    <h1 class="title">¿Quieres salir conmigo?</h1>
+    <p class="sub">Entre todos los planes del mundo,<br>mi favorito empieza contigo.</p>
+    <button class="btn" onclick="go(2)">¡Sí, quiero! &nbsp;♥</button>
+    <div class="nozone"><button id="btnNo">No</button></div>
+    <div class="nocap">
+      El «No» es un poquito tímido. Intenta tocarlo.<br>
+      <span class="esc" id="escLine">¡Uy! Se escapó.</span>
+      Yo llevo las ganas. Tú, esa sonrisa.
+    </div>
+  </section>
+
+  <!-- PASO 2 -->
+  <section class="step" id="s2">
+    <div class="kicker">02 / EL DÍA</div>
+    <div class="bubble">¡Ese día! ¿Ya puedo emocionarme?</div>
+    <div class="stage"><div class="circle" data-circle></div></div>
+    <h1 class="title">Elige un día.<br>Yo llevo la ilusión.</h1>
+    <p class="sub">Hagamos un huequito para nosotros.</p>
+    <div class="cal">
+      <div class="cal-head"><button onclick="moveMonth(-1)">‹</button><b id="calTitle"></b><button onclick="moveMonth(1)">›</button></div>
+      <table><thead><tr><th>L</th><th>M</th><th>X</th><th>J</th><th>V</th><th>S</th><th>D</th></tr></thead><tbody id="calBody"></tbody></table>
+    </div>
+    <button class="btn" id="btnDay" onclick="go(3)">Continuar &nbsp;→</button>
+    <button class="back" onclick="go(1)">← Volver</button>
+  </section>
+
+  <!-- PASO 3 -->
+  <section class="step" id="s3">
+    <div class="kicker">03 / EL PLAN</div>
+    <div class="bubble">Tengo una sorpresita para ti…</div>
+    <div class="stage"><div class="circle" data-circle></div></div>
+    <h1 class="title">¿Qué te gustaría hacer?</h1>
+    <p class="sub">Tú eliges. Yo me apunto.</p>
+    <div class="plans" id="plans"></div>
+    <button class="btn" id="btnPlan" disabled onclick="go(4)">¡Este es nuestro plan! &nbsp;♥</button>
+    <button class="back" onclick="go(2)">← Volver</button>
+  </section>
+
+  <!-- PASO 4 -->
+  <section class="step" id="s4">
+    <div class="bubble">Nos vemos muy pronto.</div>
+    <div class="stage"><div class="circle" data-circle></div></div>
+    <span class="badge">✓ ¡ES UN SÍ!</span>
+    <h1 class="title">¡Tenemos una cita!</h1>
+    <p class="sub">Ahora solo falta vernos y sonreír.</p>
+    <div class="ticket">
+      <div class="tu">Tú + yo</div><div class="heart">♥</div>
+      <hr>
+      <label>FECHA</label><div class="val" id="sumDate"></div>
+      <label>PLAN</label><div class="val" id="sumPlan"></div>
+      <div class="foot">Un día para guardar en el corazón.</div>
+    </div>
+    <button class="btn" onclick="go(3)">Cambiar el plan</button>
+    <button class="back" onclick="go(2)">← Cambiar la fecha</button>
+  </section>
+
+  <div class="progress">
+    <div class="dots"><i id="d1" class="on"></i><i id="d2"></i><i id="d3"></i><i id="d4"></i></div>
+    <div class="ptext" id="ptext">1 de 4 · La pregunta</div>
+  </div>
+  <div class="foot-note">Hecho con ♥</div>
+</div>
+
+<script>
+/* ---------- Mascota (arte vectorial original) ---------- */
+function mascot(char, pose){
+  const mimi = char==='mimi';
+  const bow = mimi ? `
+    <g transform="translate(208,62)">
+      <path d="M0,0 L-34,-20 Q-44,0 -34,20 Z" fill="#e63950"/>
+      <path d="M0,0 L34,-20 Q44,0 34,20 Z" fill="#e63950"/>
+      <circle cx="0" cy="0" r="10" fill="#d62844"/>
+      <circle cx="-22" cy="-4" r="3.4" fill="#fff"/><circle cx="24" cy="3" r="3.4" fill="#fff"/>
+      <circle cx="-14" cy="9" r="2.8" fill="#fff"/><circle cx="15" cy="-10" r="2.8" fill="#fff"/>
+    </g>` : '';
+  const eyes = pose==='carta'
+    ? `<path d="M104,148 q10,-9 20,0" stroke="#2b2b30" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+       <path d="M176,148 q10,-9 20,0" stroke="#2b2b30" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="114" cy="146" rx="8.5" ry="13" fill="#2b2b30"/>
+       <ellipse cx="186" cy="146" rx="8.5" ry="13" fill="#2b2b30"/>
+       <circle cx="117" cy="141" r="3" fill="#fff"/><circle cx="189" cy="141" r="3" fill="#fff"/>
+       ${mimi?'<path d="M100,136 l-8,-5 M102,144 l-9,-2 M188,144 l9,-2 M200,136 l8,-5" stroke="#2b2b30" stroke-width="3" stroke-linecap="round"/>':''}`;
+  const mouth = pose==='sorpresa'
+    ? `<ellipse cx="150" cy="188" rx="7.5" ry="9.5" fill="#7c3f4d"/>`
+    : pose==='carta'
+    ? `<path d="M140,186 q10,7 20,0" stroke="#2b2b30" stroke-width="4" fill="none" stroke-linecap="round"/>`
+    : `<path d="M136,184 q14,11 28,0" stroke="#2b2b30" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  const tears = pose==='carta' ? `
+    <path d="M96,168 q-7,12 0,17 q7,-5 0,-17" fill="#8ecfe8"/>
+    <path d="M204,168 q7,12 0,17 q-7,-5 0,-17" fill="#8ecfe8"/>` : '';
+  const body = mimi
+    ? `<path d="M112,238 L188,238 L204,292 L96,292 Z" fill="#e63950"/>
+       <circle cx="128" cy="258" r="5" fill="#fff"/><circle cx="160" cy="272" r="5" fill="#fff"/><circle cx="178" cy="252" r="5" fill="#fff"/><circle cx="142" cy="284" r="5" fill="#fff"/>`
+    : `<path d="M110,240 h80 l4,52 h-88 Z" fill="#d62844"/>
+       <ellipse cx="134" cy="256" rx="6" ry="9" fill="#fff"/><ellipse cx="166" cy="256" rx="6" ry="9" fill="#fff"/>`;
+  const itemCarta = `
+    <g transform="translate(150,238)">
+      <rect x="-40" y="-24" width="80" height="54" rx="6" fill="#fdf3d8" stroke="#e3d3ae" stroke-width="2"/>
+      <path d="M-40,-22 L0,8 L40,-22" fill="none" stroke="#e3d3ae" stroke-width="2"/>
+      <path d="M0,22 c-14,-11 -20,-16 -20,-24 c0,-6 5,-10 10,-10 c5,0 8,3 10,6 c2,-3 5,-6 10,-6 c5,0 10,4 10,10 c0,8 -6,13 -20,24z" fill="#c21847" transform="translate(0,-2) scale(.82)"/>
+    </g>
+    <circle cx="104" cy="238" r="11" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>
+    <circle cx="196" cy="238" r="11" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>`;
+  const itemRegalo = `
+    <g transform="translate(150,244)">
+      <rect x="-34" y="-14" width="68" height="46" rx="5" fill="#f28bb4"/>
+      <rect x="-38" y="-26" width="76" height="15" rx="5" fill="#f6a8c6"/>
+      <rect x="-5" y="-26" width="10" height="58" fill="#f4c542"/>
+      <path d="M0,-26 c-16,-14 -30,2 0,4 c30,-2 16,-18 0,-4" fill="#f4c542"/>
+    </g>
+    <circle cx="108" cy="246" r="11" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>
+    <circle cx="192" cy="246" r="11" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>`;
+  const itemFinal = `
+    <path d="M84,232 q-22,-16 -16,-38" stroke="#2b2b30" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M216,232 q22,-16 16,-38" stroke="#2b2b30" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <circle cx="66" cy="188" r="12" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>
+    <circle cx="234" cy="188" r="12" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>`;
+  const itemCine = `
+    <g>
+      <rect x="88" y="128" width="52" height="36" rx="12" fill="#e63950" opacity=".88"/>
+      <rect x="160" y="128" width="52" height="36" rx="12" fill="#38b6c9" opacity=".88"/>
+      <rect x="88" y="128" width="52" height="36" rx="12" fill="none" stroke="#2b2b30" stroke-width="4"/>
+      <rect x="160" y="128" width="52" height="36" rx="12" fill="none" stroke="#2b2b30" stroke-width="4"/>
+      <path d="M140,142 h20" stroke="#2b2b30" stroke-width="5"/>
+    </g>
+    <g transform="translate(150,252)">
+      <circle cx="-22" cy="-24" r="10" fill="#ffe9a8"/><circle cx="-6" cy="-29" r="11" fill="#ffdf85"/>
+      <circle cx="11" cy="-28" r="10" fill="#ffe9a8"/><circle cx="24" cy="-23" r="9" fill="#ffdf85"/>
+      <path d="M-30,-20 L30,-20 L22,34 L-22,34 Z" fill="#fff" stroke="#e3d3ae" stroke-width="2"/>
+      <path d="M-19,-20 L-13,34 M0,-20 L0,34 M19,-20 L13,34" stroke="#e63950" stroke-width="6"/>
+    </g>
+    <circle cx="106" cy="252" r="11" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>
+    <circle cx="194" cy="252" r="11" fill="#fff" stroke="#e8ddd2" stroke-width="1.5"/>`;
+  let item = itemCarta;
+  if(pose==='regalo') item = itemRegalo;
+  if(pose==='final') item = itemFinal;
+  if(pose==='cine') item = itemCine;
+  return `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="mascota">
+    <circle cx="88" cy="76" r="42" fill="#2b2b30"/><circle cx="212" cy="76" r="42" fill="#2b2b30"/>
+    <circle cx="88" cy="76" r="21" fill="#efa8bc"/><circle cx="212" cy="76" r="21" fill="#efa8bc"/>
+    ${body}
+    <ellipse cx="150" cy="150" rx="80" ry="72" fill="#2b2b30"/>
+    <ellipse cx="150" cy="166" rx="58" ry="47" fill="#fdebd7"/>
+    <ellipse cx="96" cy="180" rx="11" ry="7" fill="#f6a8bc" opacity=".8"/>
+    <ellipse cx="204" cy="180" rx="11" ry="7" fill="#f6a8bc" opacity=".8"/>
+    ${eyes}
+    <ellipse cx="150" cy="163" rx="13" ry="9" fill="#2b2b30"/>
+    ${mouth}
+    <path d="M84,158 h-18 M86,170 l-16,5 M216,158 h18 M214,170 l16,5" stroke="#cbb9a8" stroke-width="2.4" stroke-linecap="round"/>
+    ${tears}${bow}${item}
+  </svg>`;
+}
+const HEART_POS = [['8%','16%','15px','0s'],['86%','12%','13px','.6s'],['90%','46%','16px','1.1s'],['4%','52%','12px','1.6s'],['80%','74%','12px','.3s']];
+function paintCircles(pose){
+  document.querySelectorAll('[data-circle]').forEach(c=>{
+    c.innerHTML = mascot(state.char, pose) + HEART_POS.map(h=>
+      `<span class="fh" style="left:${h[0]};top:${h[1]};font-size:${h[2]};animation-delay:${h[3]}">♥</span>`).join('');
+  });
+}
+
+/* ---------- Estado y navegación ---------- */
+const NAMES = ['La pregunta','El día','El plan','Nuestra cita'];
+const state = { char:'mimi', step:1, date:null, plan:null,
+  view:new Date(2026,11,1) };
+const PLANS = [
+  {id:'cena',    name:'Cena romántica', tag:'Una mesa para dos',   icon:'<path d="M7 3v8 M4 3v4a3 3 0 0 0 6 0V3 M7 11v10 M18 3c-2 0-3 3-3 6 0 2 1 3 3 3v9"/>'},
+  {id:'cine',    name:'Noche de cine',  tag:'Palomitas y tu mano', icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16 M17 4v16 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/>'},
+  {id:'cafe',    name:'Café y paseo',    tag:'Sin mirar el reloj',  icon:'<path d="M4 10h13v5a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z M17 11h1a3 3 0 0 1 0 6h-1 M7 6c0-1 1-1 1-2 M11 6c0-1 1-1 1-2"/>'},
+  {id:'picnic',  name:'Picnic',         tag:'Un ratito al sol',    icon:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M19 5l-1.5 1.5 M6.5 17.5L5 19"/>'},
+  {id:'minigolf',name:'Minigolf',       tag:'Nos reímos un poco',  icon:'<path d="M6 21V4 M6 5h11l-2.5 3L17 11H6"/>'},
+  {id:'sorpresa',name:'Sorpréndeme',    tag:'Me dejo llevar',      icon:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8z"/>'}
+];
+function setChar(c){
+  state.char = c;
+  document.getElementById('optMimi').classList.toggle('active', c==='mimi');
+  document.getElementById('optMickey').classList.toggle('active', c==='mickey');
+  paintCircles(poseFor(state.step));
+}
+function poseFor(step){
+  if(step===1) return 'carta';
+  if(step===2) return 'sorpresa';
+  if(step===3) return 'regalo';
+  return state.plan==='cine' ? 'cine' : 'final';
+}
+function go(step){
+  state.step = step;
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s'+step).classList.add('on');
+  for(let i=1;i<=4;i++) document.getElementById('d'+i).classList.toggle('on', i===step);
+  document.getElementById('ptext').textContent = step+' de 4 · '+NAMES[step-1];
+  paintCircles(poseFor(step));
+  if(step===4){ fillSummary(); confetti(); }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- Botón «No» que se escapa ---------- */
+const btnNo = document.getElementById('btnNo');
+let escapes = 0;
+function flee(){
+  const zone = btnNo.parentElement;
+  const maxX = zone.clientWidth - btnNo.offsetWidth - 4;
+  const maxY = zone.clientHeight - btnNo.offsetHeight - 4;
+  btnNo.style.left = Math.max(2, Math.random()*maxX) + 'px';
+  btnNo.style.top  = Math.max(2, Math.random()*maxY) + 'px';
+  escapes++;
+  if(escapes>=1) document.getElementById('escLine').style.display = 'inline';
+}
+btnNo.addEventListener('pointerenter', flee);
+btnNo.addEventListener('touchstart', e=>{ e.preventDefault(); flee(); }, {passive:false});
+btnNo.addEventListener('click', e=>{ e.preventDefault(); flee(); });
+
+/* ---------- Calendario ---------- */
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function renderCal(){
+  const y = state.view.getFullYear(), m = state.view.getMonth();
+  document.getElementById('calTitle').textContent = MESES[m]+' de '+y;
+  const first = (new Date(y,m,1).getDay()+6)%7; // lunes primero
+  const days = new Date(y,m+1,0).getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  let html = '<tr>';
+  for(let i=0;i<first;i++) html += '<td></td>';
+  for(let d=1; d<=days; d++){
+    const dt = new Date(y,m,d);
+    const past = dt < today;
+    const sel = state.date && dt.getTime()===state.date.getTime();
+    html += `<td><button ${past?'disabled':''} class="${sel?'sel':''}" onclick="pickDay(${y},${m},${d})">${d}</button></td>`;
+    if((first+d)%7===0 && d<days) html += '</tr><tr>';
+  }
+  html += '</tr>';
+  document.getElementById('calBody').innerHTML = html;
+}
+function moveMonth(n){ state.view = new Date(state.view.getFullYear(), state.view.getMonth()+n, 1); renderCal(); }
+function pickDay(y,m,d){ state.date = new Date(y,m,d); renderCal(); }
+(function initDate(){
+  const t = new Date(); state.date = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  state.view = new Date(t.getFullYear(), t.getMonth(), 1);
+})();
+
+/* ---------- Planes ---------- */
+function renderPlans(){
+  document.getElementById('plans').innerHTML = PLANS.map(p=>`
+    <button class="plan ${state.plan===p.id?'sel':''}" onclick="pickPlan('${p.id}')">
+      <svg viewBox="0 0 24 24">${p.icon}</svg><b>${p.name}</b><span>${p.tag}</span>
+    </button>`).join('');
+}
+function pickPlan(id){
+  state.plan = id; renderPlans();
+  document.getElementById('btnPlan').disabled = false;
+  if(state.step===4) paintCircles(poseFor(4));
+}
+
+/* ---------- Resumen ---------- */
+function fmtDate(d){
+  const dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  return d.getDate()+' de '+MESES[d.getMonth()].toLowerCase()+' de '+d.getFullYear();
+}
+function fillSummary(){
+  document.getElementById('sumDate').textContent = fmtDate(state.date);
+  const p = PLANS.find(x=>x.id===state.plan);
+  document.getElementById('sumPlan').textContent = p ? p.name : '—';
+}
+function confetti(){
+  const card = document.getElementById('card');
+  const colors = ['#a4133c','#e2547a','#f28bb4','#f4c542'];
+  for(let i=0;i<26;i++){
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = '♥';
+    s.style.left = Math.random()*96+'%';
+    s.style.color = colors[i%4];
+    s.style.fontSize = (11+Math.random()*13)+'px';
+    s.style.animationDuration = (1.6+Math.random()*1.8)+'s';
+    card.appendChild(s);
+    setTimeout(()=>s.remove(), 3800);
+  }
+}
+
+renderCal(); renderPlans(); paintCircles('carta');
+</script>
+</body>
+</html>
