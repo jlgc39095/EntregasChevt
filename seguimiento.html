@@ -454,6 +454,19 @@
     // =========================================================================
     // Inventario real cargado por Luis: INVENTARIO_08.xls del 08/12/2026 (Existencia de Vehiculos DACSA)
     const INVENTORY_VERSION = 'INV-2026-12-08-v2';
+
+    // Parche de servidor versionado: fusiones puntuales de datos que se aplican
+    // UNA sola vez sobre el estado guardado del navegador, sin borrar ediciones.
+    // Conciliación de entregas 2026-12-15 (VENTAS_15 + citas de Entregas):
+    // 31579 entregada 11-dic · 31716 entregada 14-dic · 31550 entregada 15-dic.
+    const SERVER_PATCH = {
+      version: '2026-12-15-entregas-1',
+      inventoryStatus: {
+        '31579': 'entregada',
+        '31716': 'entregada',
+        '31550': 'entregada'
+      }
+    };
     const REAL_INVENTORY = [
  {
   "id": "INV-31673",
@@ -616,7 +629,7 @@
   "paquete": "Paq E",
   "color": "Blanco Polar",
   "vin": "LZWRLMGL9VB052015",
-  "estatus": "disponible",
+  "estatus": "entregada",
   "ubicacion": "Patio 1",
   "notas": "Inv. 31716 · 19 días en inventario"
  },
@@ -682,7 +695,7 @@
   "paquete": "Paq C",
   "color": "Blanco",
   "vin": "LSFAM3ABXVA050229",
-  "estatus": "disponible",
+  "estatus": "entregada",
   "ubicacion": "Patio 1",
   "notas": "Inv. 31550 · 117 días en inventario"
  },
@@ -979,7 +992,7 @@
   "paquete": "Paq B",
   "color": "Azul Persuas",
   "vin": "LZWPPMGN4TF028773",
-  "estatus": "disponible",
+  "estatus": "entregada",
   "ubicacion": "Patio 1",
   "notas": "Inv. 31579 · 99 días en inventario"
  },
@@ -1376,6 +1389,7 @@
       theme: 'light',
       operations: [],
       inventory: [],
+      appliedPatches: [],
       filters: {
         search: '',
         stage: 'all',
@@ -1410,6 +1424,7 @@
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed.operations)) {
             state.operations = parsed.operations;
+            state.appliedPatches = Array.isArray(parsed.appliedPatches) ? parsed.appliedPatches : [];
             if (parsed.invVersion !== INVENTORY_VERSION) {
               // Migración: se conserva el inventario guardado (con los estatus ya editados)
               // y solo se limpia la nota que traía la palabra del estatus viejo del archivo.
@@ -1430,8 +1445,28 @@
         console.error('Error leyendo localStorage:', err);
         initDefaultData();
       }
+      applyServerPatch();
       applyTheme();
       updateSaveIndicator(false);
+    }
+
+    // Aplica el parche de servidor UNA vez por versión: solo toca el estatus de
+    // las unidades listadas, conserva todo lo demás y registra la versión en el
+    // propio estado persistido para no reaplicar ni revertir ediciones futuras.
+    function applyServerPatch() {
+      if (!SERVER_PATCH || !SERVER_PATCH.version) return;
+      state.appliedPatches = Array.isArray(state.appliedPatches) ? state.appliedPatches : [];
+      if (state.appliedPatches.includes(SERVER_PATCH.version)) return;
+      const targets = SERVER_PATCH.inventoryStatus || {};
+      state.inventory = (state.inventory || []).map(u => {
+        const num = String(u.id || '').replace(/^INV-/, '');
+        if (Object.prototype.hasOwnProperty.call(targets, num) && u.estatus !== targets[num]) {
+          return { ...u, estatus: targets[num] };
+        }
+        return u;
+      });
+      state.appliedPatches.push(SERVER_PATCH.version);
+      persistState(false);
     }
 
     function initDefaultData() {
@@ -1448,6 +1483,7 @@
         const payload = {
           version: 1,
           invVersion: INVENTORY_VERSION,
+          appliedPatches: state.appliedPatches || [],
           theme: state.theme,
           lastSaved: state.lastSaved,
           operations: state.operations,
