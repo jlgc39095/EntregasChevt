@@ -1487,6 +1487,14 @@
         // Reglas de negocio v2: entregas SOLO por la tarde, una por horario.
         const TIME_SLOTS = ["16:00", "17:00", "18:00"];
         const MAX_CITAS_DIA = 3;
+        // Horarios a mostrar en los calendarios (Admin y Previa): los de siempre
+        // MÁS cualquier hora fuera de esos slots que ya tenga una cita ese día
+        // (p. ej. una entrega movida a las 11:00). Sin esto, esas citas existen
+        // en los datos pero NO se ven en el calendario.
+        function slotsDelDia(fechaStr) {
+            const extras = allCitas.filter(c => c.fecha === fechaStr && !TIME_SLOTS.includes(c.hora)).map(c => c.hora);
+            return [...new Set([...TIME_SLOTS, ...extras])].sort();
+        }
 
         function formatDate(dateStr) { const [y, m, d] = dateStr.split('-'); return `${d}/${m}/${y}`; }
         function formatTime12h(time24) { const [h, m] = time24.split(':'); let hrs = parseInt(h); const ampm = hrs >= 12 ? 'pm' : 'am'; hrs = hrs%12 || 12; return `${hrs}:${m}${ampm}`; }
@@ -1579,7 +1587,7 @@
                     </div>
                 `;
 
-                TIME_SLOTS.forEach(hora => {
+                slotsDelDia(colDateStr).forEach(hora => {
                     const citasEnHora = allCitas.filter(c => c.fecha === colDateStr && c.hora === hora);
                     if (citasEnHora.length > 0) {
                         citasEnHora.forEach(cita => {
@@ -1624,7 +1632,7 @@
                     </div>
                 `;
 
-                TIME_SLOTS.forEach(hora => {
+                slotsDelDia(colDateStr).forEach(hora => {
                     const citas = allCitas.filter(c => c.fecha === colDateStr && c.hora === hora);
                     if (citas.length > 0) {
                         citas.forEach(cita => {
